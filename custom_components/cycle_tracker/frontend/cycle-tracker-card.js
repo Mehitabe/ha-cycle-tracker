@@ -21,7 +21,7 @@
     default_cycle:'Initial cycle length (days)', default_period:'Initial period length (days)', fertility_setting:'Show estimated fertile window', weight_setting:'Show weight in the journal', weight_hint:'Turning this off hides weight but keeps previous measurements in your profile and JSON exports. Weight does not affect estimates.',
     automation_setting:'Share days until period with Home Assistant automations', automation_warning:'Optional event data can be seen by HA users, automations, logs and backups. Leave off for maximum privacy.',
     automation_id:'Automation profile ID', save_settings:'Save settings', data:'Your data', export:'Export JSON', import:'Import JSON',
-    share_title:'Share forecast with another HA user', share_received:'Shared forecasts', share_readonly:'Read only · calendar estimate', share_empty:'No forecasts shared with this account.', share_unavailable:'Forecast unavailable',
+    share_title:'Share forecast with another HA user', share_received:'Shared forecasts', share_compact_title:'Period forecast', share_empty:'No forecasts shared with this account.', share_unavailable:'Forecast unavailable',
     share_hint:'Only the estimated date and countdown are shared with selected HA accounts. Journal, history, weight and other details stay private.',
     share_code:'Your HA account ID', share_copy:'Copy ID', share_copied:'Account ID copied', share_copy_failed:'Select and copy the ID manually.', share_code_hint:'Give this ID only to the person who wants to share their forecast with you. It is not a password.',
     share_target:'Recipient account ID', share_grant:'Share forecast', share_revoke:'Revoke access', share_none:'Not shared with any accounts.', share_unknown:'HA user',
@@ -61,7 +61,7 @@
     default_cycle:'Początkowa długość cyklu (dni)', default_period:'Początkowa długość miesiączki (dni)', fertility_setting:'Pokaż szacowane dni płodne', weight_setting:'Pokaż pole wagi w dzienniku', weight_hint:'Wyłączenie ukrywa wagę, ale zachowuje wcześniejsze pomiary w profilu i eksporcie JSON. Waga nie wpływa na prognozy.',
     automation_setting:'Udostępnij odliczanie do miesiączki automatyzacjom HA', automation_warning:'Opcjonalne zdarzenia mogą być widoczne dla użytkowników HA, automatyzacji, w logach i kopiach. Dla prywatności pozostaw wyłączone.',
     automation_id:'Identyfikator profilu dla automatyzacji', save_settings:'Zapisz ustawienia', data:'Twoje dane', export:'Eksport JSON', import:'Import JSON',
-    share_title:'Udostępnij prognozę innemu użytkownikowi HA', share_received:'Udostępnione prognozy', share_readonly:'Tylko odczyt · szacunek kalendarzowy', share_empty:'Żadna prognoza nie jest udostępniona temu kontu.', share_unavailable:'Brak prognozy',
+    share_title:'Udostępnij prognozę innemu użytkownikowi HA', share_received:'Udostępnione prognozy', share_compact_title:'Prognoza miesiączki', share_empty:'Żadna prognoza nie jest udostępniona temu kontu.', share_unavailable:'Brak prognozy',
     share_hint:'Wybrane konta HA zobaczą tylko przewidywany termin i odliczanie. Dziennik, historia, waga i inne szczegóły pozostają prywatne.',
     share_code:'Identyfikator Twojego konta HA', share_copy:'Kopiuj identyfikator', share_copied:'Skopiowano identyfikator', share_copy_failed:'Zaznacz i skopiuj identyfikator ręcznie.', share_code_hint:'Przekaż ten identyfikator osobie, która chce udostępnić Ci swoją prognozę. To nie jest hasło.',
     share_target:'Identyfikator konta odbiorcy', share_grant:'Udostępnij prognozę', share_revoke:'Cofnij dostęp', share_none:'Nie udostępniono żadnemu kontu.', share_unknown:'Użytkownik HA',
@@ -122,7 +122,7 @@ button,input,select,textarea{font:inherit;color:inherit}button{border:0;cursor:p
 form{margin-top:12px}label.field{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:600;margin:9px 0}input:not([type=checkbox]),select,textarea{width:100%;min-width:0;background:var(--ha-card-background,var(--card-background-color,#fff));border:1px solid var(--ct-line);border-radius:9px;padding:9px;font-size:13px;color:var(--primary-text-color,#20252d);box-sizing:border-box}textarea{resize:vertical;min-height:68px}
 .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}.check{display:flex;align-items:flex-start;gap:8px;font-size:13px;line-height:1.45;margin:10px 0}.check input{accent-color:var(--ct-rose);margin:3px 0 0;flex-shrink:0}.chips{display:flex;flex-wrap:wrap;gap:6px;margin:7px 0}.chip{padding:7px 8px;border:1px solid var(--ct-line);border-radius:9px;font-size:11px;display:flex;gap:5px;align-items:center}.chip input{accent-color:var(--ct-rose);margin:0}
 .record{border-bottom:1px solid var(--ct-line);padding:11px 0;font-size:13px}.record:last-child{border-bottom:0}.record b{font-size:13px}.record small{display:block}.chart{display:flex;align-items:flex-end;gap:7px;min-height:90px;padding:12px 0;overflow-x:auto}.chart div{flex:1;display:flex;flex-direction:column;align-items:center;min-width:36px;gap:4px;font-size:10px;color:var(--ct-muted)}.chart time{white-space:nowrap;font-size:10px}.chart i{width:100%;max-width:32px;background:var(--ct-rose-bg);border-radius:5px 5px 2px 2px;border-top:2px solid var(--ct-rose);display:block}
-.shared-list{display:grid;gap:8px;margin:12px 0}.shared-forecast{border:1px solid color-mix(in srgb,var(--ct-rose) 25%,var(--ct-line));background:var(--ct-rose-bg);border-radius:13px;padding:12px}.shared-forecast strong{display:block;font-size:23px;margin:4px 0}.shared-forecast .eyebrow{color:var(--ct-rose);font-size:12px}.code{overflow-wrap:anywhere;user-select:all;font-size:11px;color:var(--ct-muted)}.busy{padding:18px 0}.screen-reader{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+.shared-shell header{align-items:center;margin-bottom:12px}.shared-shell h1{font-size:20px;overflow-wrap:anywhere;min-width:0}.shared-shell .shared-list{margin:0}.shared-shell .shared-forecast{padding:14px}.shared-shell .shared-forecast strong{font-size:26px}.shared-shell .notice{padding-top:9px}.shared-settings{flex-shrink:0;display:grid;place-items:center;width:36px;height:36px;border:1px solid var(--ct-line);border-radius:10px;color:var(--ct-muted)}.shared-settings svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.shared-list{display:grid;gap:8px;margin:12px 0}.shared-forecast{border:1px solid color-mix(in srgb,var(--ct-rose) 25%,var(--ct-line));background:var(--ct-rose-bg);border-radius:13px;padding:12px}.shared-forecast strong{display:block;font-size:23px;margin:4px 0}.shared-forecast .eyebrow{color:var(--ct-rose);font-size:12px}.code{overflow-wrap:anywhere;user-select:all;font-size:11px;color:var(--ct-muted)}.busy{padding:18px 0}.screen-reader{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
 @media(max-width:390px){.shell{padding:14px}.hero{grid-template-columns:89px 1fr;gap:11px;padding:12px}.ring{width:84px}.ring:before{inset:6px}.ring strong{font-size:27px}.hero-info strong{font-size:19px}.date{border-radius:8px}.date.today:after{border-radius:6px}.lock{display:none}.week,.dates{gap:3px}.tab{font-size:11px}.form-grid{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
 `;
@@ -130,13 +130,13 @@ form{margin-top:12px}label.field{display:flex;flex-direction:column;gap:5px;font
     constructor(){
       super(); this.attachShadow({mode:'open'}); this.tab='calendar'; this.selected=null;
       this.month=null; this.editor=null; this.state=null; this.loading=false; this.saving=false;
-      this.error=''; this.message=''; this.account=null; this.generation=0; this.cfg={};
+      this.error=''; this.message=''; this.sharedSettings=false; this.account=null; this.generation=0; this.cfg={};
       this.shadowRoot.addEventListener('click',e=>this.click(e));
       this.shadowRoot.addEventListener('submit',e=>this.submit(e));
       this.shadowRoot.addEventListener('change',e=>this.change(e));
     }
     static getStubConfig(){return {type:'custom:cycle-tracker-card'};}
-    setConfig(cfg){const oldView=this.cfg.view;this.cfg=cfg||{};if(oldView!==this.cfg.view){this.tab='calendar';this.editor=null;}this.render();}
+    setConfig(cfg){const oldView=this.cfg.view;this.cfg=cfg||{};if(oldView!==this.cfg.view){this.tab='calendar';this.editor=null;this.sharedSettings=false;}this.render();}
     getCardSize(){return this.cfg.view==='shared'?3:9;}
     set hass(hass){
       const account=hass?.user?.id||null;
@@ -144,7 +144,7 @@ form{margin-top:12px}label.field{display:flex;flex-direction:column;gap:5px;font
       this._hass=hass;
       if(account!==this.account){
         this.account=account;this.generation++;this.state=null;this.loading=false;this.saving=false;
-        this.selected=null;this.month=null;this.editor=null;this.tab='calendar';this.error='';this.message='';
+        this.selected=null;this.month=null;this.editor=null;this.tab='calendar';this.error='';this.message='';this.sharedSettings=false;
         this.render(); if(account)this.load();
       }else if(previousLanguage!==hass?.language&&!this.editor&&this.tab!=='settings'){this.render();}
     }
@@ -222,6 +222,7 @@ form{margin-top:12px}label.field{display:flex;flex-direction:column;gap:5px;font
       const action=button.dataset.action;
       if(action==='refresh'){this.editor=null;this.tab='calendar';this.load();return;}
       if(!this.state)return;
+      if(action==='share-settings'){this.sharedSettings=!this.sharedSettings;this.message='';this.render();this.shadowRoot.querySelector('[data-action=share-settings]')?.focus();return;}
       if(action==='share-copy'){this.copyAccountId();return;}
       const p=clone(this.state.profile),today=this.state.summary.today;
       this.message='';this.error='';
@@ -399,10 +400,10 @@ form{margin-top:12px}label.field{display:flex;flex-direction:column;gap:5px;font
       for(const q of forecasts){
         const days=q.days_until_period, hasData=Number.isInteger(days)&&q.next_period;
         const headline=!hasData?this.t('share_unavailable'):days===0?this.t('due'):Math.abs(days)+' '+this.t(Math.abs(days)===1?'one_day':'days');
-        html+='<div class="shared-forecast"><h3>'+esc(q.name||this.t('share_unknown'))+'</h3><span class="eyebrow">'+esc(this.t(hasData&&days<0?'delay':'until'))+'</span><strong>'+esc(headline)+'</strong>'+(hasData?'<p class="muted">'+(days<0?esc(this.t('estimated_date'))+': ':'')+esc(this.fmt(q.next_period))+'</p>':'')+'<p class="muted">'+esc(this.t('share_readonly'))+'</p></div>';
+        const name=(!standalone||forecasts.length>1)?'<h3>'+esc(q.name||this.t('share_unknown'))+'</h3>':'';
+        html+='<div class="shared-forecast">'+name+(hasData?'<span class="eyebrow">'+esc(this.t(days<0?'delay':'until'))+'</span>':'')+'<strong>'+esc(headline)+'</strong>'+(hasData?'<p class="muted">'+(days<0?esc(this.t('estimated_date'))+': ':'')+esc(this.fmt(q.next_period))+'</p>':'')+'</div>';
       }
       if(!forecasts.length)html+='<p class="notice">'+esc(this.t('share_empty'))+'</p>';
-      if(standalone)html+=this.renderAccountCode();
       return html+'</div>';
     }
     renderSettings(){
@@ -417,11 +418,19 @@ form{margin-top:12px}label.field{display:flex;flex-direction:column;gap:5px;font
     render(){
       const t=k=>esc(this.t(k)),s=this.state?.summary;
       const sharedOnly=this.cfg.view==='shared';
-      let html='<style>'+styles+'</style><ha-card><div class="shell"><header><div><h1>'+esc(this.cfg.title||this.t(sharedOnly?'share_received':'title'))+'</h1><p class="sub">'+(sharedOnly?'':t('subtitle'))+'</p></div><span class="lock"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="9" width="12" height="9" rx="2"/><path d="M7 9V6a3 3 0 0 1 6 0v3"/></svg>'+t(sharedOnly?'share_readonly':this.state?.profile?.settings?.automations||this.state?.share_recipients?.length?'sharing':'private_off')+'</span></header>';
+      const title=typeof this.cfg.title==='string'&&this.cfg.title.trim()?this.cfg.title.trim():this.t(sharedOnly?(this.state?.shared_forecasts?.length>1?'share_received':'share_compact_title'):'title');
+      let html='<style>'+styles+'</style><ha-card><div class="shell'+(sharedOnly?' shared-shell':'')+'"><header>';
+      if(sharedOnly){
+        html+='<h1>'+esc(title)+'</h1>';
+        if(s)html+='<button type="button" class="shared-settings" data-action="share-settings" aria-label="'+t('settings')+'" title="'+t('settings')+'" aria-expanded="'+this.sharedSettings+'"'+(this.sharedSettings?' aria-controls="shared-settings-panel"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M10 2h4l.6 3.2 1.7.7L19 4l2 2-1.9 2.7.7 1.7L23 11v2l-3.2.6-.7 1.7L21 18l-2 2-2.7-1.9-1.7.7L14 22h-4l-.6-3.2-1.7-.7L5 20l-2-2 1.9-2.7-.7-1.7L1 13v-2l3.2-.6.7-1.7L3 6l2-2 2.7 1.9 1.7-.7z"/></svg></button>';
+        html+='</header>';
+      }else{
+        html+='<div><h1>'+esc(title)+'</h1><p class="sub">'+t('subtitle')+'</p></div><span class="lock"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="9" width="12" height="9" rx="2"/><path d="M7 9V6a3 3 0 0 1 6 0v3"/></svg>'+t(this.state?.profile?.settings?.automations||this.state?.share_recipients?.length?'sharing':'private_off')+'</span></header>';
+      }
       if(!s){html+='<div class="busy" role="status">'+t(this.error?'error':'loading')+'</div>'+(this.error?this.button(t('retry'),'refresh'):'');this.shadowRoot.innerHTML=html+'</div></ha-card>';return;}
       if(sharedOnly){
         // No personal calendar/editor in the partner's compact dashboard view.
-        this.shadowRoot.innerHTML=html+this.renderSharedForecasts(true)+(this.message?'<p class="notice" role="status">'+t(this.message)+'</p>':'')+'<p class="notice">'+t('warning')+'</p></div></ha-card>';return;
+        this.shadowRoot.innerHTML=html+this.renderSharedForecasts(true)+(this.sharedSettings?'<div class="section" id="shared-settings-panel"><h2>'+t('settings')+'</h2>'+this.renderAccountCode()+(this.message?'<p class="notice" role="status">'+t(this.message)+'</p>':'')+'</div>':'')+'<p class="notice">'+t('warning')+'</p></div></ha-card>';return;
       }
       if(this.tab==='calendar'&&!this.editor)html+=this.renderSharedForecasts();
       const progress=s.cycle_day===null?0:Math.min(100,s.cycle_day/s.cycle_length*100);

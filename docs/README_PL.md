@@ -1,6 +1,6 @@
 # Cycle Tracker – instrukcja po polsku
 
-Cycle Tracker jest lokalnym kalendarzem cyklu w Home Assistant. Projekt opiekuje się nim [Mehitabe](https://github.com/Mehitabe). **Wersja 1.1.0-beta.1 — testowe udostępnianie prognoz.** Przed użyciem przetestuj na odrębnych kontach HA. Stabilna wersja 1.0.0 pozostaje dostępna. Minimalna obsługiwana wersja to Home Assistant 2025.7.0 (test środowiska uruchomieniowego na oficjalnym obrazie HA).
+Cycle Tracker jest lokalnym kalendarzem cyklu w Home Assistant. Projekt opiekuje się nim [Mehitabe](https://github.com/Mehitabe). **Wersja 1.1.0-beta.2 — testowe udostępnianie prognoz.** Przed użyciem przetestuj na odrębnych kontach HA. Stabilna wersja 1.0.0 pozostaje dostępna. Minimalna obsługiwana wersja to Home Assistant 2025.7.0 (test środowiska uruchomieniowego na oficjalnym obrazie HA).
 
 ## Zrzuty ekranu
 
@@ -15,7 +15,7 @@ Podgląd rzeczywistej karty pulpitu na fikcyjnych danych, w ciemnym motywie Home
 1. Pobierz kod z najnowszego wydania i rozpakuj archiwum. Skopiuj cały folder `custom_components/cycle_tracker` do folderu konfiguracji HA, zwykle `/config/custom_components/cycle_tracker`.
 2. Uruchom ponownie Home Assistant.
 3. Wejdź w Ustawienia → Urządzenia i usługi → Dodaj integrację → wybierz **Cycle Tracker**.
-4. W profilu użytkownika włącz tryb zaawansowany, jeśli nie widzisz zasobów pulpitów. Ustawienia → Pulpity → menu ⋮ → Zasoby → Dodaj zasób. URL: `/cycle_tracker/card.js?v=1.1.0-beta.1`, typ moduł JavaScript.
+4. W profilu użytkownika włącz tryb zaawansowany, jeśli nie widzisz zasobów pulpitów. Ustawienia → Pulpity → menu ⋮ → Zasoby → Dodaj zasób. URL: `/cycle_tracker/card.js?v=1.1.0-beta.2`, typ moduł JavaScript.
 5. Edytuj pulpit → Dodaj kartę → Ręcznie i wklej:
 
 ```yaml
@@ -53,7 +53,10 @@ Osobny profil dla każdego konta HA. Inne konta nie mogą pobrać pełnego profi
 ```yaml
 type: custom:cycle-tracker-card
 view: shared
+title: Cykl partnerki
 ```
+
+Pole `title` jest opcjonalne i zmienia nagłówek karty. Identyfikator konta znajdziesz pod ikoną ustawień na uproszczonej karcie. Nazwy nadawców widać, gdy udostępniono więcej niż jedną prognozę.
 
 Wybrane konto zobaczy Twoją nazwę użytkownika HA, przewidywaną datę i odliczanie (lub szacowane opóźnienie). Nie zobaczy dziennika, kalendarza, historii, wagi, objawów ani ustawień. W każdej chwili kliknij **Cofnij dostęp** w ustawieniach; dostęp na serwerze zostanie cofnięty od razu, a karta odbiorcy po kolejnym odświeżeniu (około minuty przy aktywnym połączeniu i poza edycją). Odbiorca może zachować wcześniej zobaczone informacje. Import, wyczyszczenie profilu i usunięcie wszystkich miesiączek cofają udostępnianie; uprawnienia nie są eksportowane. Zapis ze starej, zapisanej w pamięci wersji karty również cofa udostępnianie dla bezpieczeństwa. Uaktualnij adres zasobu po aktualizacji.
 

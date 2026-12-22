@@ -208,11 +208,30 @@ with sync_playwright() as pw:
     page.locator(".shared-forecast").wait_for()
     assert page.locator(".shared-forecast strong").inner_text() == "16 dni"
     assert page.locator(".shared-forecast").get_by_text("7 sty 2027").count()==1
-    page.evaluate("document.querySelector('cycle-tracker-card').setConfig({type:'custom:cycle-tracker-card',view:'shared'})")
+    page.evaluate("document.querySelector('cycle-tracker-card').setConfig({type:'custom:cycle-tracker-card',view:'shared',title:'Cykl partnerki'})")
+    assert page.get_by_role("heading",name="Cykl partnerki").count()==1
+    assert page.locator(".shared-forecast strong").inner_text() == "16 dni"
+    assert page.locator(".shared-forecast h3").count()==0
+    assert page.get_by_text("Tylko odczyt",exact=False).count()==0
+    assert page.get_by_role("button",name="Kopiuj identyfikator").count()==0
+    gear=page.get_by_role("button",name="Ustawienia",exact=True)
+    gear.click()
+    assert gear.get_attribute("aria-expanded")=="true"
+    assert page.get_by_text("Identyfikator Twojego konta HA",exact=False).count()==1
+    assert page.locator("#shared-settings-panel .code").inner_text()=="b"
+    assert page.get_by_role("button",name="Kopiuj identyfikator").count()==1
+    gear.click()
+    assert gear.get_attribute("aria-expanded")=="false"
+    assert page.get_by_role("button",name="Kopiuj identyfikator").count()==0
+    page.set_viewport_size({"width":320,"height":920})
+    assert page.evaluate("document.querySelector('cycle-tracker-card').shadowRoot.querySelector('.shared-shell').scrollWidth <= document.querySelector('cycle-tracker-card').shadowRoot.querySelector('.shared-shell').clientWidth")
+    page.set_viewport_size({"width":420,"height":920})
+    gear.click()
     assert page.get_by_role("button",name="Otwórz dziennik").count()==0
     assert page.get_by_role("button",name="Zapisz miesiączkę").count()==0
     page.evaluate("window.setUser('c')")
     page.get_by_text("Żadna prognoza nie jest udostępniona temu kontu.").wait_for()
+    assert page.get_by_role("button",name="Kopiuj identyfikator").count()==0
     assert page.locator(".shared-forecast").count()==0
     page.evaluate("""() => {document.querySelector('cycle-tracker-card').setConfig({type:'custom:cycle-tracker-card'});window.setUser('a');}""")
     page.get_by_role("button",name="Ustawienia",exact=True).click()

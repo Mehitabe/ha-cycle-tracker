@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.0-beta.2 — compact forecast card
+- Simplify the shared view to the date and countdown, with a settings button for copying the recipient account ID.
+- Support a custom dashboard title via `title:`; show sender names when multiple forecasts are received.
+- Remove redundant read-only labels; keep the calendar estimate disclaimer and all existing grants.
+
 ## 1.1.0-beta.1 — selected-account forecast sharing preview
 - Allow explicit per-account sharing of the estimated date and countdown, with revocation and an optional compact read-only card.
 - Keep grant metadata outside the exported profile; no private history or journal is shared and no new public events or entities are created.

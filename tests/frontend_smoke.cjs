@@ -4,6 +4,7 @@ const assert=require('node:assert/strict');
 class Shadow {
   addEventListener(){}
   querySelectorAll(){return [];}
+  querySelector(){return null;}
   getElementById(){return {innerHTML:''};}
   set innerHTML(html){this.html=html;}
   get innerHTML(){return this.html||'';}
@@ -164,8 +165,25 @@ const hass=(id,language='pl')=>({user:{id},language,callWS:async msg=>{
   assert.match(card.shadowRoot.innerHTML,/<strong>16 days<\/strong>/);
   assert.doesNotMatch(card.shadowRoot.innerHTML,/Fictional/);
   card.setConfig({type:'custom:cycle-tracker-card',view:'shared'});
-  assert.doesNotMatch(card.shadowRoot.innerHTML,/data-action="add-period"|data-action="journal"|data-tab="history"/);
+  assert.match(card.shadowRoot.innerHTML,/<h1>Period forecast<\/h1>/);
+  assert.match(card.shadowRoot.innerHTML,/<strong>16 days<\/strong>/);
+  assert.doesNotMatch(card.shadowRoot.innerHTML,/data-action="add-period"|data-action="journal"|data-tab="history"|data-action="share-copy"|Your HA account ID|Read only|<h3>alice<\/h3>/);
+  card.setConfig({type:'custom:cycle-tracker-card',view:'shared',title:'Partner <cycle>'});
+  assert.match(card.shadowRoot.innerHTML,/<h1>Partner &lt;cycle&gt;<\/h1>/);
+  const toggleShareSettings=()=>card.click({target:{closest:selector=>selector==='button[data-action]'?({dataset:{action:'share-settings'}}):null}});
+  toggleShareSettings();
+  assert.match(card.shadowRoot.innerHTML,/aria-expanded="true"/);
+  assert.match(card.shadowRoot.innerHTML,/Your HA account ID: <span class="code">bob<\/span>/);
+  assert.match(card.shadowRoot.innerHTML,/data-action="share-copy"/);
+  toggleShareSettings();
+  assert.doesNotMatch(card.shadowRoot.innerHTML,/data-action="share-copy"|Your HA account ID/);
+  card.state.shared_forecasts.push({name:'second',next_period:'2027-01-02',days_until_period:11});
+  card.render();
+  assert.match(card.shadowRoot.innerHTML,/<h3>alice<\/h3>/);
+  assert.match(card.shadowRoot.innerHTML,/<h3>second<\/h3>/);
+  toggleShareSettings();
   card.hass=hass('charlie','en');await new Promise(resolve=>setImmediate(resolve));
+  assert.doesNotMatch(card.shadowRoot.innerHTML,/data-action="share-copy"|Your HA account ID|<h3>alice<\/h3>/);
   assert.match(card.shadowRoot.innerHTML,/No forecasts shared with this account/);
   assert.doesNotMatch(card.shadowRoot.innerHTML,/<strong>16 days<\/strong>/);
   card.setConfig({type:'custom:cycle-tracker-card'});
