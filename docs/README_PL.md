@@ -1,6 +1,6 @@
 # Cycle Tracker – instrukcja po polsku
 
-Cycle Tracker jest lokalnym kalendarzem cyklu w Home Assistant. Projekt opiekuje się nim [Mehitabe](https://github.com/Mehitabe). **Wersja 1.0.0 — pierwsze stabilne wydanie.** Przetestowana na rzeczywistym HA oraz w testach automatycznych. Minimalna obsługiwana wersja to Home Assistant 2025.7.0 (test środowiska uruchomieniowego na oficjalnym obrazie HA).
+Cycle Tracker jest lokalnym kalendarzem cyklu w Home Assistant. Projekt opiekuje się nim [Mehitabe](https://github.com/Mehitabe). **Wersja 1.1.0-beta.1 — testowe udostępnianie prognoz.** Przed użyciem przetestuj na odrębnych kontach HA. Stabilna wersja 1.0.0 pozostaje dostępna. Minimalna obsługiwana wersja to Home Assistant 2025.7.0 (test środowiska uruchomieniowego na oficjalnym obrazie HA).
 
 ## Zrzuty ekranu
 
@@ -15,7 +15,7 @@ Podgląd rzeczywistej karty pulpitu na fikcyjnych danych, w ciemnym motywie Home
 1. Pobierz kod z najnowszego wydania i rozpakuj archiwum. Skopiuj cały folder `custom_components/cycle_tracker` do folderu konfiguracji HA, zwykle `/config/custom_components/cycle_tracker`.
 2. Uruchom ponownie Home Assistant.
 3. Wejdź w Ustawienia → Urządzenia i usługi → Dodaj integrację → wybierz **Cycle Tracker**.
-4. W profilu użytkownika włącz tryb zaawansowany, jeśli nie widzisz zasobów pulpitów. Ustawienia → Pulpity → menu ⋮ → Zasoby → Dodaj zasób. URL: `/cycle_tracker/card.js?v=1.0.0`, typ moduł JavaScript.
+4. W profilu użytkownika włącz tryb zaawansowany, jeśli nie widzisz zasobów pulpitów. Ustawienia → Pulpity → menu ⋮ → Zasoby → Dodaj zasób. URL: `/cycle_tracker/card.js?v=1.1.0-beta.1`, typ moduł JavaScript.
 5. Edytuj pulpit → Dodaj kartę → Ręcznie i wklej:
 
 ```yaml
@@ -42,11 +42,26 @@ Możesz opcjonalnie nadać karcie tytuł przez `title: Mój cykl`. Jeżeli karta
 
 ## Prywatność
 
-Osobny profil dla każdego konta HA. Inne konta nie mogą pobrać go przez API integracji. Nie jest to szyfrowany sejf: administrator maszyny, kopie zapasowe i wspólne konto HA mogą ujawnić informacje. Nie włączaj udostępniania automatyzacjom, jeśli nie potrzebujesz tej funkcji.
+Osobny profil dla każdego konta HA. Inne konta nie mogą pobrać pełnego profilu przez API integracji. Wybranemu kontu można udostępnić wyłącznie prognozę. Nie jest to szyfrowany sejf: administrator maszyny, kopie zapasowe i wspólne konto HA mogą ujawnić informacje. Nie włączaj udostępniania automatyzacjom, jeśli nie potrzebujesz tej funkcji.
+
+### Udostępnianie prognozy partnerowi
+
+1. Na koncie partnera otwórz **Mój cykl → Ustawienia** i skopiuj identyfikator jego konta HA (to nie jest hasło).
+2. Na swoim koncie wejdź w **Ustawienia → Udostępnij prognozę innemu użytkownikowi HA**. Wklej identyfikator partnera i potwierdź udostępnianie. Najpierw zapisz przynajmniej jedną miesiączkę.
+3. Partner zobaczy sekcję **Udostępnione prognozy** w kalendarzu. Można także dodać uproszczoną kartę wyłącznie do odczytu:
+
+```yaml
+type: custom:cycle-tracker-card
+view: shared
+```
+
+Wybrane konto zobaczy Twoją nazwę użytkownika HA, przewidywaną datę i odliczanie (lub szacowane opóźnienie). Nie zobaczy dziennika, kalendarza, historii, wagi, objawów ani ustawień. W każdej chwili kliknij **Cofnij dostęp** w ustawieniach; dostęp na serwerze zostanie cofnięty od razu, a karta odbiorcy po kolejnym odświeżeniu (około minuty przy aktywnym połączeniu i poza edycją). Odbiorca może zachować wcześniej zobaczone informacje. Import, wyczyszczenie profilu i usunięcie wszystkich miesiączek cofają udostępnianie; uprawnienia nie są eksportowane. Zapis ze starej, zapisanej w pamięci wersji karty również cofa udostępnianie dla bezpieczeństwa. Uaktualnij adres zasobu po aktualizacji.
+
+### Automatyzacje
 
 Opcjonalne zdarzenie `cycle_tracker_update` raz dziennie o 00:01, z anonimowym identyfikatorem profilu i liczbą dni do prognozowanej miesiączki. Jeśli HA jest wyłączony, zdarzenie tego dnia nie zostanie odtworzone. Przykład automatyzacji jest w głównym README.
 
-Eksport JSON zawiera prywatne informacje. Nigdy nie wrzucaj go do GitHub. Import zastępuje dane tylko bieżącego konta i wyłącza udostępnianie automatyzacjom. Usunięcie integracji nie usuwa automatycznie profili; użyj wyczyszczenia profilu przed deinstalacją. Kopie zapasowe mogą zachować wcześniejsze dane.
+Eksport JSON zawiera prywatne informacje. Nigdy nie wrzucaj go do GitHub. Import zastępuje dane tylko bieżącego konta i wyłącza udostępnianie automatyzacjom oraz innym kontom. Usunięcie integracji nie usuwa automatycznie profili; użyj wyczyszczenia profilu przed deinstalacją. Kopie zapasowe mogą zachować wcześniejsze dane.
 
 ## Wsparcie i rozwój
 

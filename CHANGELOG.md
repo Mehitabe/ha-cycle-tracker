@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.0-beta.1 — selected-account forecast sharing preview
+- Allow explicit per-account sharing of the estimated date and countdown, with revocation and an optional compact read-only card.
+- Keep grant metadata outside the exported profile; no private history or journal is shared and no new public events or entities are created.
+- Clear grants on import, erase, removal of all periods and legacy card saves. Add authorization and persistence regression tests.
+
 ## 1.0.0 — first stable release
 - First stable release of the local cycle calendar and journal, supporting Polish and English, kg/lb and °C/°F, optional fertility estimates and automation sharing.
 - Real HA acceptance checks: separate profiles, restart persistence, JSON export/import, mobile and desktop, light/dark themes and English/Polish.

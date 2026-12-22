@@ -21,8 +21,14 @@
     default_cycle:'Initial cycle length (days)', default_period:'Initial period length (days)', fertility_setting:'Show estimated fertile window', weight_setting:'Show weight in the journal', weight_hint:'Turning this off hides weight but keeps previous measurements in your profile and JSON exports. Weight does not affect estimates.',
     automation_setting:'Share days until period with Home Assistant automations', automation_warning:'Optional event data can be seen by HA users, automations, logs and backups. Leave off for maximum privacy.',
     automation_id:'Automation profile ID', save_settings:'Save settings', data:'Your data', export:'Export JSON', import:'Import JSON',
-    import_confirm:'Replace all your periods, journal entries and settings? Automation sharing will be turned off.',
-    erase:'Erase profile', erase_confirm:'Permanently erase this account’s cycle data and settings? Existing backups may retain them.',
+    share_title:'Share forecast with another HA user', share_received:'Shared forecasts', share_readonly:'Read only · calendar estimate', share_empty:'No forecasts shared with this account.', share_unavailable:'Forecast unavailable',
+    share_hint:'Only the estimated date and countdown are shared with selected HA accounts. Journal, history, weight and other details stay private.',
+    share_code:'Your HA account ID', share_copy:'Copy ID', share_copied:'Account ID copied', share_copy_failed:'Select and copy the ID manually.', share_code_hint:'Give this ID only to the person who wants to share their forecast with you. It is not a password.',
+    share_target:'Recipient account ID', share_grant:'Share forecast', share_revoke:'Revoke access', share_none:'Not shared with any accounts.', share_unknown:'HA user',
+    share_confirm:'Share your forecast with the account that supplied this ID? The recipient can retain information already seen.',
+    share_revoke_confirm:'Revoke this account’s access to your forecast?', share_no_period:'Log a period before sharing.', invalid_recipient:'Check the recipient account ID.', share_limit:'Maximum 20 recipients.',
+    import_confirm:'Replace all your periods, journal entries and settings? Automation and account sharing will be turned off.',
+    erase:'Erase profile', erase_confirm:'Permanently erase this account’s cycle data and settings and revoke sharing? Existing backups may retain them.',
     loading:'Loading your private profile…', retry:'Reload', error:'Cycle Tracker could not load. Check that the integration is configured.',
     save_error:'Unable to save. Check the fields and try again.', conflict:'Your profile changed elsewhere. Reload before saving again.',
     overlapping_periods:'Periods cannot overlap. End an ongoing period before logging another.', invalid_period:'Check start and end dates (not in the future).',
@@ -55,8 +61,14 @@
     default_cycle:'Początkowa długość cyklu (dni)', default_period:'Początkowa długość miesiączki (dni)', fertility_setting:'Pokaż szacowane dni płodne', weight_setting:'Pokaż pole wagi w dzienniku', weight_hint:'Wyłączenie ukrywa wagę, ale zachowuje wcześniejsze pomiary w profilu i eksporcie JSON. Waga nie wpływa na prognozy.',
     automation_setting:'Udostępnij odliczanie do miesiączki automatyzacjom HA', automation_warning:'Opcjonalne zdarzenia mogą być widoczne dla użytkowników HA, automatyzacji, w logach i kopiach. Dla prywatności pozostaw wyłączone.',
     automation_id:'Identyfikator profilu dla automatyzacji', save_settings:'Zapisz ustawienia', data:'Twoje dane', export:'Eksport JSON', import:'Import JSON',
-    import_confirm:'Zastąpić wszystkie miesiączki, wpisy i ustawienia? Udostępnianie automatyzacjom zostanie wyłączone.',
-    erase:'Wyczyść profil', erase_confirm:'Trwale usunąć dane i ustawienia tego konta? Istniejące kopie zapasowe mogą je zachować.',
+    share_title:'Udostępnij prognozę innemu użytkownikowi HA', share_received:'Udostępnione prognozy', share_readonly:'Tylko odczyt · szacunek kalendarzowy', share_empty:'Żadna prognoza nie jest udostępniona temu kontu.', share_unavailable:'Brak prognozy',
+    share_hint:'Wybrane konta HA zobaczą tylko przewidywany termin i odliczanie. Dziennik, historia, waga i inne szczegóły pozostają prywatne.',
+    share_code:'Identyfikator Twojego konta HA', share_copy:'Kopiuj identyfikator', share_copied:'Skopiowano identyfikator', share_copy_failed:'Zaznacz i skopiuj identyfikator ręcznie.', share_code_hint:'Przekaż ten identyfikator osobie, która chce udostępnić Ci swoją prognozę. To nie jest hasło.',
+    share_target:'Identyfikator konta odbiorcy', share_grant:'Udostępnij prognozę', share_revoke:'Cofnij dostęp', share_none:'Nie udostępniono żadnemu kontu.', share_unknown:'Użytkownik HA',
+    share_confirm:'Udostępnić prognozę kontu, od którego otrzymałaś ten identyfikator? Odbiorca może zachować wcześniej zobaczone informacje.',
+    share_revoke_confirm:'Cofnąć dostęp tego konta do Twojej prognozy?', share_no_period:'Zapisz miesiączkę przed udostępnieniem.', invalid_recipient:'Sprawdź identyfikator konta odbiorcy.', share_limit:'Maksymalnie 20 odbiorców.',
+    import_confirm:'Zastąpić wszystkie miesiączki, wpisy i ustawienia? Udostępnianie automatyzacjom i innym kontom zostanie wyłączone.',
+    erase:'Wyczyść profil', erase_confirm:'Trwale usunąć dane i ustawienia tego konta oraz cofnąć udostępnianie? Istniejące kopie zapasowe mogą je zachować.',
     loading:'Wczytuję prywatny profil…', retry:'Wczytaj ponownie', error:'Nie udało się wczytać profilu. Sprawdź, czy integracja jest skonfigurowana.',
     save_error:'Nie udało się zapisać. Sprawdź pola i spróbuj ponownie.', conflict:'Dane zmieniły się w innym miejscu. Wczytaj ponownie przed zapisaniem.',
     overlapping_periods:'Miesiączki nie mogą się nakładać. Zakończ trwającą przed zapisaniem kolejnej.', invalid_period:'Sprawdź daty początku i końca (nie mogą być w przyszłości).',
@@ -110,7 +122,7 @@ button,input,select,textarea{font:inherit;color:inherit}button{border:0;cursor:p
 form{margin-top:12px}label.field{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:600;margin:9px 0}input:not([type=checkbox]),select,textarea{width:100%;min-width:0;background:var(--ha-card-background,var(--card-background-color,#fff));border:1px solid var(--ct-line);border-radius:9px;padding:9px;font-size:13px;color:var(--primary-text-color,#20252d);box-sizing:border-box}textarea{resize:vertical;min-height:68px}
 .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}.check{display:flex;align-items:flex-start;gap:8px;font-size:13px;line-height:1.45;margin:10px 0}.check input{accent-color:var(--ct-rose);margin:3px 0 0;flex-shrink:0}.chips{display:flex;flex-wrap:wrap;gap:6px;margin:7px 0}.chip{padding:7px 8px;border:1px solid var(--ct-line);border-radius:9px;font-size:11px;display:flex;gap:5px;align-items:center}.chip input{accent-color:var(--ct-rose);margin:0}
 .record{border-bottom:1px solid var(--ct-line);padding:11px 0;font-size:13px}.record:last-child{border-bottom:0}.record b{font-size:13px}.record small{display:block}.chart{display:flex;align-items:flex-end;gap:7px;min-height:90px;padding:12px 0;overflow-x:auto}.chart div{flex:1;display:flex;flex-direction:column;align-items:center;min-width:36px;gap:4px;font-size:10px;color:var(--ct-muted)}.chart time{white-space:nowrap;font-size:10px}.chart i{width:100%;max-width:32px;background:var(--ct-rose-bg);border-radius:5px 5px 2px 2px;border-top:2px solid var(--ct-rose);display:block}
-.code{overflow-wrap:anywhere;user-select:all;font-size:11px;color:var(--ct-muted)}.busy{padding:18px 0}.screen-reader{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+.shared-list{display:grid;gap:8px;margin:12px 0}.shared-forecast{border:1px solid color-mix(in srgb,var(--ct-rose) 25%,var(--ct-line));background:var(--ct-rose-bg);border-radius:13px;padding:12px}.shared-forecast strong{display:block;font-size:23px;margin:4px 0}.shared-forecast .eyebrow{color:var(--ct-rose);font-size:12px}.code{overflow-wrap:anywhere;user-select:all;font-size:11px;color:var(--ct-muted)}.busy{padding:18px 0}.screen-reader{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
 @media(max-width:390px){.shell{padding:14px}.hero{grid-template-columns:89px 1fr;gap:11px;padding:12px}.ring{width:84px}.ring:before{inset:6px}.ring strong{font-size:27px}.hero-info strong{font-size:19px}.date{border-radius:8px}.date.today:after{border-radius:6px}.lock{display:none}.week,.dates{gap:3px}.tab{font-size:11px}.form-grid{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
 `;
@@ -124,8 +136,8 @@ form{margin-top:12px}label.field{display:flex;flex-direction:column;gap:5px;font
       this.shadowRoot.addEventListener('change',e=>this.change(e));
     }
     static getStubConfig(){return {type:'custom:cycle-tracker-card'};}
-    setConfig(cfg){this.cfg=cfg||{};this.render();}
-    getCardSize(){return 9;}
+    setConfig(cfg){const oldView=this.cfg.view;this.cfg=cfg||{};if(oldView!==this.cfg.view){this.tab='calendar';this.editor=null;}this.render();}
+    getCardSize(){return this.cfg.view==='shared'?3:9;}
     set hass(hass){
       const account=hass?.user?.id||null;
       const previousLanguage=this._hass?.language;
@@ -160,16 +172,22 @@ form{margin-top:12px}label.field{display:flex;flex-direction:column;gap:5px;font
           if(!this.selected)this.selected=result.summary.today;
         }else if(!quiet){this.state=result;}
         this.error='';
-      }catch(e){if(generation===this.generation&&!quiet)this.error='error';}
+      }catch(e){
+        if(generation===this.generation){
+          // Do not continue displaying shared data if authorization cannot be refreshed.
+          if(this.state)this.state={...this.state,shared_forecasts:[]};
+          if(!quiet)this.error='error';
+        }
+      }
       finally{if(generation===this.generation){this.loading=false;if(!quiet||!this.editor&&this.tab!=='settings')this.render();}}
     }
-    async save(profile,closeEditor=true){
+    async save(profile,closeEditor=true,resetSharing=false){
       if(this.saving||!this.state)return false;
       const generation=this.generation;this.saving=true;this.error='';this.message='';
       // Disable submit without replacing live form fields.
       this.shadowRoot.querySelectorAll('button[type=submit]').forEach(b=>b.disabled=true);
       try{
-        const result=await this._hass.callWS({type:'cycle_tracker/save',revision:this.state.revision,profile});
+        const result=await this._hass.callWS({type:'cycle_tracker/save',revision:this.state.revision,profile,reset_sharing:resetSharing});
         if(generation!==this.generation)return false;
         this.state=result;if(closeEditor)this.editor=null;this.message='copied';this.render();return true;
       }catch(e){
@@ -177,6 +195,20 @@ form{margin-top:12px}label.field{display:flex;flex-direction:column;gap:5px;font
           this.error=Object.hasOwn(EN,e?.code)?e.code:'save_error';this.showError();
         }return false;
       }finally{if(generation===this.generation){this.saving=false;this.shadowRoot.querySelectorAll('button[type=submit]').forEach(b=>b.disabled=false);}}
+    }
+    async changeSharing(recipientId,enabled){
+      if(this.saving||!this.state)return false;
+      const generation=this.generation;this.saving=true;this.error='';this.message='';
+      try{
+        const result=await this._hass.callWS({type:'cycle_tracker/share',recipient_id:recipientId,enabled});
+        if(generation!==this.generation)return false;
+        this.state=result;this.message='copied';this.render();return true;
+      }catch(e){
+        if(generation===this.generation){
+          this.error=Object.hasOwn(EN,e?.code)?e.code:'save_error';this.showError();
+        }
+        return false;
+      }finally{if(generation===this.generation)this.saving=false;}
     }
     showError(){
       const el=this.shadowRoot.getElementById('feedback');
@@ -190,6 +222,7 @@ form{margin-top:12px}label.field{display:flex;flex-direction:column;gap:5px;font
       const action=button.dataset.action;
       if(action==='refresh'){this.editor=null;this.tab='calendar';this.load();return;}
       if(!this.state)return;
+      if(action==='share-copy'){this.copyAccountId();return;}
       const p=clone(this.state.profile),today=this.state.summary.today;
       this.message='';this.error='';
       if(action==='tab'){this.tab=button.dataset.tab;this.editor=null;this.render();}
@@ -211,7 +244,8 @@ form{margin-top:12px}label.field{display:flex;flex-direction:column;gap:5px;font
         const blob=new Blob([JSON.stringify({format:'cycle_tracker',version:1,profile:p},null,2)],{type:'application/json'});
         const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='cycle-tracker-private-'+today+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
       }else if(action==='import'){this.shadowRoot.getElementById('import-file').click();}
-      else if(action==='erase'){if(confirm(this.t('erase_confirm')))this.save(empty());}
+      else if(action==='erase'){if(confirm(this.t('erase_confirm')))this.save(empty(),true,true);}
+      else if(action==='share-revoke'){if(confirm(this.t('share_revoke_confirm')))this.changeSharing(button.dataset.recipient,false);}
     }
     async change(e){
       if(e.target.name==='ongoing'){const end=this.shadowRoot.querySelector('input[name=end]');if(end){end.disabled=e.target.checked;end.required=!e.target.checked;}}
@@ -223,13 +257,18 @@ form{margin-top:12px}label.field{display:flex;flex-direction:column;gap:5px;font
           const doc=JSON.parse(await file.text());
           if(generation!==this.generation||!this.state)return;
           if(doc.format!=='cycle_tracker'||doc.version!==1||!doc.profile||!doc.profile.settings)throw Error();
-          if(confirm(this.t('import_confirm'))){doc.profile.settings.automations=false;await this.save(doc.profile);}
+          if(confirm(this.t('import_confirm'))){doc.profile.settings.automations=false;await this.save(doc.profile,true,true);}
         }catch(e2){if(generation===this.generation){this.error='import_error';this.showError();}}
       }
     }
     submit(e){
       e.preventDefault();if(!this.state||this.saving)return;
       const f=e.target,fields=new FormData(f),p=clone(this.state.profile);
+      if(f.id==='share-form'){
+        const recipient=String(fields.get('recipient')||'').trim();
+        if(recipient&&confirm(this.t('share_confirm')))this.changeSharing(recipient,true);
+        return;
+      }
       if(f.id==='period-form'){
         const item={start:fields.get('start'),end:fields.has('ongoing')?null:fields.get('end')};
         if(!item.start||(!item.end&&!fields.has('ongoing'))){this.error='invalid_period';this.showError();return;}
@@ -335,6 +374,37 @@ form{margin-top:12px}label.field{display:flex;flex-direction:column;gap:5px;font
       }
       return html+'<div class="section"><h2>'+esc(this.t('journal_days'))+' · '+Object.keys(p.logs).length+'</h2>'+Object.keys(p.logs).sort().reverse().slice(0,30).map(day=>'<div class="record"><div><b>'+esc(this.fmt(day))+'</b><small>'+esc(this.t('symptom_count'))+': '+p.logs[day].symptoms.length+this.weightText(p.logs[day])+'</small></div>'+this.button(this.t('edit'),'history-log','','data-day="'+day+'"')+'</div>').join('')+'</div>';
     }
+    async copyAccountId(){
+      const generation=this.generation;
+      try{
+        await navigator.clipboard.writeText(this.account);
+        if(generation===this.generation)this.message='share_copied';
+      }catch(e){if(generation===this.generation)this.message='share_copy_failed';}
+      if(generation===this.generation)this.render();
+    }
+    renderAccountCode(){
+      return '<p class="notice">'+esc(this.t('share_code'))+': <span class="code">'+esc(this.account)+'</span></p><div class="actions">'+this.button(this.t('share_copy'),'share-copy')+'</div><p class="notice">'+esc(this.t('share_code_hint'))+'</p>';
+    }
+    renderSharing(){
+      const recipients=this.state.share_recipients||[];
+      let html='<div class="section"><h2>'+esc(this.t('share_title'))+'</h2><p class="notice">'+esc(this.t('share_hint'))+'</p>'+this.renderAccountCode();
+      html+=this.state.profile.periods.length?'<form id="share-form">'+this.field('share_target','<input required name="recipient" maxlength="64" autocomplete="off" spellcheck="false">')+'<button type="submit" class="btn primary">'+esc(this.t('share_grant'))+'</button></form>':'<p class="notice">'+esc(this.t('share_no_period'))+'</p>';
+      html+=recipients.length?recipients.map(r=>'<div class="record"><div><b>'+esc(r.name||this.t('share_unknown'))+'</b><small class="code">'+esc(r.id)+'</small></div>'+this.button(this.t('share_revoke'),'share-revoke','danger','data-recipient="'+esc(r.id)+'"')+'</div>').join(''):'<p class="notice">'+esc(this.t('share_none'))+'</p>';
+      return html+'</div>';
+    }
+    renderSharedForecasts(standalone=false){
+      const forecasts=this.state?.shared_forecasts||[];
+      if(!standalone&&!forecasts.length)return '';
+      let html='<div class="shared-list">'+(standalone?'':'<h2>'+esc(this.t('share_received'))+'</h2>');
+      for(const q of forecasts){
+        const days=q.days_until_period, hasData=Number.isInteger(days)&&q.next_period;
+        const headline=!hasData?this.t('share_unavailable'):days===0?this.t('due'):Math.abs(days)+' '+this.t(Math.abs(days)===1?'one_day':'days');
+        html+='<div class="shared-forecast"><h3>'+esc(q.name||this.t('share_unknown'))+'</h3><span class="eyebrow">'+esc(this.t(hasData&&days<0?'delay':'until'))+'</span><strong>'+esc(headline)+'</strong>'+(hasData?'<p class="muted">'+(days<0?esc(this.t('estimated_date'))+': ':'')+esc(this.fmt(q.next_period))+'</p>':'')+'<p class="muted">'+esc(this.t('share_readonly'))+'</p></div>';
+      }
+      if(!forecasts.length)html+='<p class="notice">'+esc(this.t('share_empty'))+'</p>';
+      if(standalone)html+=this.renderAccountCode();
+      return html+'</div>';
+    }
     renderSettings(){
       const p=this.state.profile.settings;
       return '<h2>'+esc(this.t('privacy'))+'</h2><p class="notice">'+esc(this.t('privacy_text'))+'</p><form id="settings-form"><div class="form-grid">'+
@@ -342,12 +412,18 @@ form{margin-top:12px}label.field{display:flex;flex-direction:column;gap:5px;font
       this.field('default_period','<input type="number" name="period_length" required min="1" max="60" value="'+p.period_length+'">')+
       '</div><label class="check"><input type="checkbox" name="show_fertility" '+(p.show_fertility?'checked':'')+'>'+esc(this.t('fertility_setting'))+'</label><label class="check"><input type="checkbox" name="show_weight" '+(p.show_weight?'checked':'')+'>'+esc(this.t('weight_setting'))+'</label><p class="notice">'+esc(this.t('weight_hint'))+'</p>'+'<div class="form-grid">'+this.field('weight_unit',this.select('weight_unit',['kg','lb'],weightUnit(p)))+this.field('temperature_unit',this.select('temperature_unit',['c','f'],temperatureUnit(p)))+'</div><label class="check"><input type="checkbox" name="automations" '+(p.automations?'checked':'')+'>'+esc(this.t('automation_setting'))+'</label><p class="notice">'+esc(this.t('automation_warning'))+'</p>'+
       (p.automations&&this.state.automation_id?'<p class="notice">'+esc(this.t('automation_id'))+': <span class="code">'+esc(this.state.automation_id)+'</span></p>':'')+
-      '<div class="actions"><button type="submit" class="btn primary">'+esc(this.t('save_settings'))+'</button></div></form><div class="section"><h2>'+esc(this.t('data'))+'</h2><div class="actions">'+this.button(this.t('export'),'export')+this.button(this.t('import'),'import')+this.button(this.t('erase'),'erase','danger')+'<input id="import-file" type="file" accept=".json,application/json" hidden></div></div>';
+      '<div class="actions"><button type="submit" class="btn primary">'+esc(this.t('save_settings'))+'</button></div></form>'+this.renderSharing()+'<div class="section"><h2>'+esc(this.t('data'))+'</h2><div class="actions">'+this.button(this.t('export'),'export')+this.button(this.t('import'),'import')+this.button(this.t('erase'),'erase','danger')+'<input id="import-file" type="file" accept=".json,application/json" hidden></div></div>';
     }
     render(){
       const t=k=>esc(this.t(k)),s=this.state?.summary;
-      let html='<style>'+styles+'</style><ha-card><div class="shell"><header><div><h1>'+esc(this.cfg.title||this.t('title'))+'</h1><p class="sub">'+t('subtitle')+'</p></div><span class="lock"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="9" width="12" height="9" rx="2"/><path d="M7 9V6a3 3 0 0 1 6 0v3"/></svg>'+t(this.state?.profile?.settings?.automations?'sharing':'private_off')+'</span></header>';
+      const sharedOnly=this.cfg.view==='shared';
+      let html='<style>'+styles+'</style><ha-card><div class="shell"><header><div><h1>'+esc(this.cfg.title||this.t(sharedOnly?'share_received':'title'))+'</h1><p class="sub">'+(sharedOnly?'':t('subtitle'))+'</p></div><span class="lock"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="9" width="12" height="9" rx="2"/><path d="M7 9V6a3 3 0 0 1 6 0v3"/></svg>'+t(sharedOnly?'share_readonly':this.state?.profile?.settings?.automations||this.state?.share_recipients?.length?'sharing':'private_off')+'</span></header>';
       if(!s){html+='<div class="busy" role="status">'+t(this.error?'error':'loading')+'</div>'+(this.error?this.button(t('retry'),'refresh'):'');this.shadowRoot.innerHTML=html+'</div></ha-card>';return;}
+      if(sharedOnly){
+        // No personal calendar/editor in the partner's compact dashboard view.
+        this.shadowRoot.innerHTML=html+this.renderSharedForecasts(true)+(this.message?'<p class="notice" role="status">'+t(this.message)+'</p>':'')+'<p class="notice">'+t('warning')+'</p></div></ha-card>';return;
+      }
+      if(this.tab==='calendar'&&!this.editor)html+=this.renderSharedForecasts();
       const progress=s.cycle_day===null?0:Math.min(100,s.cycle_day/s.cycle_length*100);
       const overdue=s.status==='overdue';
       // An ongoing recorded period is not a missed prediction.

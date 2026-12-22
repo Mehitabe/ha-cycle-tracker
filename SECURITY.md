@@ -4,7 +4,14 @@ once the repository owner enables it. Do not put health information, access toke
 backups, private dates, or notes in issues or screenshots.
 
 The custom card sends data over the authenticated Home Assistant WebSocket connection.
-Every read/write is scoped on the server to connection.user.id, not a supplied username.
+Every full-profile read/write is scoped on the server to connection.user.id, not a supplied username.
+Forecast sharing is opt-in and separate from automation sharing. Grants bind the owner's
+forecast to a selected recipient's authenticated HA account ID, never to a bearer token.
+The sole shared fields are owner display name, estimated date and countdown; no journal,
+period history, settings, or writes are available to recipients. Revocation is enforced
+on the server upon the next request; previously viewed or copied information remains
+outside the integration's control. Grants are not included in exported profiles and
+are cleared by imports, profile erasure, removal of all periods and legacy card saves.
 Local storage is private but is not encrypted by the integration. Administrators with
 server access and backups can read it. Never use a shared HA login for sensitive profiles.
 Use HTTPS for remote access. No external API or telemetry is used. Automation events are
