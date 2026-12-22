@@ -113,6 +113,38 @@ with sync_playwright() as pw:
     page.locator("input[name=weight]").fill("")
     page.get_by_role("button", name="Zapisz", exact=True).click()
     page.wait_for_function("window.records.a.profile.logs['2026-12-22'].weight_kg === null")
+    # Independent Fahrenheit setting: round trip, edit without loss and clear.
+    page.get_by_role("button", name="Otwórz dziennik").click()
+    page.locator("input[name=temperature]").fill("36.57")
+    page.get_by_role("button", name="Zapisz", exact=True).click()
+    page.wait_for_function("window.records.a.profile.logs['2026-12-22'].temperature === 36.57")
+    page.get_by_role("button", name="Ustawienia", exact=True).click()
+    page.locator("select[name=temperature_unit]").select_option("f")
+    assert page.locator("select[name=weight_unit]").input_value() == "kg"
+    page.get_by_role("button", name="Zapisz ustawienia").click()
+    page.wait_for_function("window.records.a.profile.settings.temperature_unit === 'f'")
+    page.get_by_role("button", name="Kalendarz", exact=True).click()
+    page.get_by_role("button", name="Otwórz dziennik").click()
+    page.get_by_text("Temperatura (°F, opcjonalnie)", exact=True).wait_for()
+    assert page.locator("input[name=temperature]").input_value() == "97.83"
+    page.locator("textarea[name=note]").fill("Fictional test")
+    page.get_by_role("button", name="Zapisz", exact=True).click()
+    page.wait_for_function("window.records.a.profile.logs['2026-12-22'].note === 'Fictional test'")
+    assert page.evaluate("window.records.a.profile.logs['2026-12-22'].temperature") == 36.57
+    page.get_by_role("button", name="Otwórz dziennik").click()
+    page.locator("input[name=temperature]").fill("98.17")
+    page.get_by_role("button", name="Zapisz", exact=True).click()
+    page.wait_for_function("Math.abs(window.records.a.profile.logs['2026-12-22'].temperature-(98.17-32)*5/9) < 0.0001")
+    page.get_by_role("button", name="Ustawienia", exact=True).click()
+    page.locator("select[name=temperature_unit]").select_option("c")
+    page.get_by_role("button", name="Zapisz ustawienia").click()
+    page.wait_for_function("window.records.a.profile.settings.temperature_unit === 'c'")
+    page.get_by_role("button", name="Kalendarz", exact=True).click()
+    page.get_by_role("button", name="Otwórz dziennik").click()
+    assert page.locator("input[name=temperature]").input_value() == "36.76"
+    page.locator("input[name=temperature]").fill("")
+    page.get_by_role("button", name="Zapisz", exact=True).click()
+    page.wait_for_function("window.records.a.profile.logs['2026-12-22'].temperature === null")
     # Month navigation, add a period, edit and delete.
     page.get_by_role("button", name="Poprzedni miesiąc").click()
     page.get_by_role("heading",name="listopad 2026").wait_for()
@@ -138,5 +170,5 @@ with sync_playwright() as pw:
     page.get_by_text("Zapisz miesiączkę, aby śledzić cykl",exact=True).first.wait_for()
     assert page.evaluate("Object.keys(window.records.b.profile.logs).length") == 0
     assert errors == [], errors
-    print("Browser smoke: calendar, journal, optional weight, kg/lb conversion, period add/delete, settings, export, account switch passed.")
+    print("Browser smoke: calendar, journal, optional weight, kg/lb and °C/°F conversion, period add/delete, settings, export, account switch passed.")
     browser.close()

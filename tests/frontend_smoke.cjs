@@ -84,6 +84,30 @@ const hass=(id,language='pl')=>({user:{id},language,callWS:async msg=>{
   assert.match(card.shadowRoot.innerHTML,/name="weight"[^>]+value="64\.25"/);
   await submit('journal-form',{...journal,weight:''});
   assert.equal(records.alice.profile.logs['2026-12-22'].weight_kg,null);
+  // Temperature is independent of the weight preference.
+  await submit('journal-form',{...journal,temperature:'36.57'});
+  assert.equal(records.alice.profile.logs['2026-12-22'].temperature,36.57);
+  card.tab='settings';card.render();
+  assert.match(card.shadowRoot.innerHTML,/name="temperature_unit"/);
+  await submit('settings-form',{...settings,show_weight:'on',weight_unit:'kg',temperature_unit:'f'});
+  assert.equal(records.alice.profile.settings.weight_unit,'kg');
+  assert.equal(records.alice.profile.settings.temperature_unit,'f');
+  card.tab='calendar';card.editor={kind:'journal'};card.render();
+  assert.match(card.shadowRoot.innerHTML,/Temperatura \(°F, opcjonalnie\)/);
+  assert.match(card.shadowRoot.innerHTML,/name="temperature"[^>]+value="97\.83"/);
+  await submit('journal-form',{...journal,temperature:'97.83'});
+  assert.equal(records.alice.profile.logs['2026-12-22'].temperature,36.57);
+  await submit('journal-form',{...journal,temperature:'98.17'});
+  const convertedTemp=records.alice.profile.logs['2026-12-22'].temperature;
+  assert.ok(Math.abs(convertedTemp-(98.17-32)*5/9)<0.0001);
+  card.tab='settings';await submit('settings-form',{...settings,show_weight:'on',weight_unit:'kg',temperature_unit:'c'});
+  card.tab='calendar';card.editor={kind:'journal'};card.render();
+  assert.match(card.shadowRoot.innerHTML,/name="temperature"[^>]+value="36\.76"/);
+  await submit('journal-form',{...journal,temperature:'36.76'});
+  assert.equal(records.alice.profile.logs['2026-12-22'].temperature,convertedTemp);
+  await submit('journal-form',{...journal,temperature:''});
+  assert.equal(records.alice.profile.logs['2026-12-22'].temperature,null);
+
   card.editor=null;card.tab='history';card.render();assert.match(card.shadowRoot.innerHTML,/Zapisane miesiączki · 1/);
   // Completed cycles only: omit the oldest interval and the current cycle.
   card.state.profile.periods=Array.from({length:8},(_,i)=>({start:'2025-'+String(i+1).padStart(2,'0')+'-01',end:'2025-'+String(i+1).padStart(2,'0')+'-05'}));
@@ -99,5 +123,5 @@ const hass=(id,language='pl')=>({user:{id},language,callWS:async msg=>{
   assert.equal(card.state.profile.periods.length,0);assert.match(card.shadowRoot.innerHTML,/Log a period to see your cycle/);
   assert.doesNotMatch(card.shadowRoot.innerHTML,/alert\(1\)/);
   assert.equal(window.customCards[0].type,'cycle-tracker-card');
-  console.log('Frontend smoke passed: render, escaping, WebSocket save, optional weight, kg/lb conversion, hidden-value preservation, account switch, EN/PL.');
+  console.log('Frontend smoke passed: render, escaping, WebSocket save, optional weight, kg/lb and °C/°F conversion, hidden-value preservation, account switch, EN/PL.');
 })().catch(err=>{console.error(err);process.exitCode=1;});

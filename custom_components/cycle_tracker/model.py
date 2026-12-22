@@ -10,7 +10,7 @@ MAX_LOGS = 10000
 FLOWS = {"none", "spotting", "light", "medium", "heavy"}
 MOODS = {"none", "good", "calm", "low", "irritable", "anxious"}
 SYMPTOMS = {"cramps", "headache", "bloating", "fatigue", "acne", "breast_tenderness", "backache", "nausea"}
-SETTINGS = {"cycle_length": 28, "period_length": 5, "show_fertility": False, "show_weight": False, "weight_unit": "kg", "automations": False}
+SETTINGS = {"cycle_length": 28, "period_length": 5, "show_fertility": False, "show_weight": False, "weight_unit": "kg", "temperature_unit": "c", "automations": False}
 
 
 class InvalidProfile(ValueError):
@@ -81,7 +81,8 @@ def validate_profile(raw, today: date) -> dict:
         if temperature is not None:
             if type(temperature) not in (int, float) or not 30 <= temperature <= 45:
                 raise InvalidProfile("invalid_log")
-            temperature = round(temperature, 2)
+            # Store Celsius with enough precision to preserve 0.01 °F input.
+            temperature = round(temperature, 4)
         # Optional journal measurement; never used by forecasts or automation events.
         weight_kg = item.get("weight_kg")
         if weight_kg is not None:
@@ -102,6 +103,10 @@ def validate_profile(raw, today: date) -> dict:
     if not isinstance(unit, str) or unit not in ("kg", "lb"):
         raise InvalidProfile("invalid_settings")
     clean["settings"]["weight_unit"] = unit
+    unit = settings.get("temperature_unit", "c")
+    if not isinstance(unit, str) or unit not in ("c", "f"):
+        raise InvalidProfile("invalid_settings")
+    clean["settings"]["temperature_unit"] = unit
     return clean
 
 

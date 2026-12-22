@@ -39,6 +39,7 @@ class ProfileStore:
         # Add optional fields to older stored profiles without rewriting storage.
         profile["settings"].setdefault("show_weight", False)
         profile["settings"].setdefault("weight_unit", "kg")
+        profile["settings"].setdefault("temperature_unit", "c")
         for log in profile["logs"].values():
             log.setdefault("weight_kg", None)
         return {"profile": profile, "revision": record["revision"] if record else 0,

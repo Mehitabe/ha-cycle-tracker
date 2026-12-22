@@ -2,13 +2,13 @@
 
 A local, private-by-default menstrual cycle calendar and journal. Built for the Home Assistant community, maintained by [Mehitabe](https://github.com/Mehitabe).
 
-**Version 0.1.3 — early preview.** The calculations have unit tests; initial installation and calendar/history rendering have been checked on a real Home Assistant instance. Full acceptance testing is still needed before public catalog submission.
+**Version 0.1.4 — early preview.** The calculations have unit tests; initial installation and calendar/history rendering have been checked on a real Home Assistant instance. Full acceptance testing is still needed before public catalog submission.
 
 [Polska instrukcja 🇵🇱](docs/README_PL.md) · [Publication checklist](docs/PUBLISH_PL.md) · [Security and privacy](SECURITY.md)
 
 ## Screenshots
 
-A preview of the actual dashboard card with fictional sample data in a dark Home Assistant theme. The English example uses US pounds (lb); the Polish example uses kilograms (kg). Click a screenshot to enlarge it.
+A preview of the actual dashboard card with fictional sample data in a dark Home Assistant theme. The English example uses US pounds (lb) and Fahrenheit (°F); the Polish example uses kilograms (kg) and Celsius (°C). Click a screenshot to enlarge it.
 
 | Calendar | Cycle history | Daily journal (lb) | Settings |
 | :---: | :---: | :---: | :---: |
@@ -17,7 +17,7 @@ A preview of the actual dashboard card with fictional sample data in a dark Home
 ## Features
 
 - Monthly calendar, recorded periods, countdown, cycle day, period history, recent cycle-length chart.
-- Click a day to log flow, mood, pain, symptoms, temperature, optional weight (kg or lb, off by default) and notes.
+- Click a day to log flow, mood, pain, symptoms, temperature (°C or °F), optional weight (kg or lb, off by default) and notes.
 - Add/edit/delete period ranges and ongoing periods; edit/delete daily logs.
 - Optional calendar-based fertility estimate. Estimates are not medical advice, ovulation confirmation or contraception.
 - Separate local profiles per authenticated HA user; Polish and English card content; adapts to HA light/dark theme.
@@ -34,7 +34,7 @@ Minimum target version: Home Assistant 2025.7.0 (not yet verified on a live inst
 1. Copy the full `custom_components/cycle_tracker/` directory into Home Assistant's configuration directory (typically `/config/custom_components/cycle_tracker/`).
 2. Restart Home Assistant.
 3. Go to Settings → Devices & services → Add integration → search for **Cycle Tracker** and complete setup.
-4. Go to Settings → Dashboards → menu (⋮) → Resources (**advanced mode** may need enabling in your HA profile). Add resource URL `/cycle_tracker/card.js?v=0.1.3`, type **JavaScript module**. For YAML-managed resources use the snippet below.
+4. Go to Settings → Dashboards → menu (⋮) → Resources (**advanced mode** may need enabling in your HA profile). Add resource URL `/cycle_tracker/card.js?v=0.1.4`, type **JavaScript module**. For YAML-managed resources use the snippet below.
 5. Edit a dashboard → Add card → Manual, and enter:
 
 ```yaml
@@ -46,7 +46,7 @@ For YAML-managed dashboard resources:
 ```yaml
 lovelace:
   resources:
-    - url: /cycle_tracker/card.js?v=0.1.3
+    - url: /cycle_tracker/card.js?v=0.1.4
       type: module
 ```
 
@@ -59,7 +59,7 @@ Once the repository is public on GitHub, add `https://github.com/Mehitabe/ha-cyc
 ## Using the card
 
 1. Tap **Log period** and supply the first and last day (inclusive), or mark it ongoing. To end an ongoing period tap the recorded day and choose End period, or edit the last day manually.
-2. Tap any day up to today to open its journal. Dates and temperatures are stored as entered.
+2. Tap any day up to today to open its journal. Choose **Temperature unit** (°C or °F) in Settings. Existing temperatures are converted for journal display; JSON exports always retain the temperature in Celsius. The temperature remains optional and does not affect predictions or automation events.
 3. The History tab lets you correct or remove recorded periods and reopen recent journal entries. Any earlier journal is accessible via the calendar.
 4. To record weight, turn on **Show weight in the journal** under Settings and save. Choose **Weight unit** (kg or US pounds, lb) in Settings. Existing measurements are converted for display automatically; JSON exports retain canonical weight_kg values regardless of the chosen unit. Turning it off hides the field and old measurements without deleting them; they remain in private JSON exports. Weight is not used for forecasts or automation events.
 5. Set an initial cycle/period length under Settings; once history exists, estimates use the median of up to six recent start-to-start intervals and closed period durations, respectively.

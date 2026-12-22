@@ -10,7 +10,7 @@
     add_period:'Log period', edit_period:'Edit period', start:'First day', end:'Last day', ongoing:'Still ongoing', save:'Save',
     cancel:'Cancel', remove:'Delete', remove_period:'Delete this period?', remove_log:'Delete this journal entry?',
     end_period:'End period', end_today:'Mark today as the last day?', journal:'Daily journal', flow:'Bleeding', mood:'Mood',
-    pain:'Pain (0–10)', temperature:'Temperature (°C, optional)', weight:'Weight', weight_input:'Weight (kg, optional)', weight_input_lb:'Weight (lb, optional)', weight_unit:'Weight unit', kg:'Kilograms (kg)', lb:'Pounds (lb, US)', note:'Notes (optional)', symptoms:'Symptoms',
+    pain:'Pain (0–10)', temperature:'Temperature (°C, optional)', temperature_f:'Temperature (°F, optional)', temperature_unit:'Temperature unit', c:'Celsius (°C)', f:'Fahrenheit (°F)', weight:'Weight', weight_input:'Weight (kg, optional)', weight_input_lb:'Weight (lb, optional)', weight_unit:'Weight unit', kg:'Kilograms (kg)', lb:'Pounds (lb, US)', note:'Notes (optional)', symptoms:'Symptoms',
     none:'Not recorded', spotting:'Spotting', light:'Light', medium:'Medium', heavy:'Heavy', good:'Good', calm:'Calm',
     low:'Low', irritable:'Irritable', anxious:'Anxious', cramps:'Cramps', headache:'Headache', bloating:'Bloating',
     fatigue:'Fatigue', acne:'Acne', breast_tenderness:'Breast tenderness', backache:'Backache', nausea:'Nausea',
@@ -32,7 +32,7 @@
     day_details:'Day details', previous:'Previous month', next_month:'Next month', period_on_day:'Period on this day', no_period_on_day:'No recorded period',
     open_journal:'Open journal', close:'Close', empty_note:'How are you feeling?', edit:'Edit', date:'Date', days_short:'d',
     ago:'days past estimate', confirm_automation:'Share cycle countdown with Home Assistant? Other HA users and automations may see it.',
-    invalid_temperature:'Enter a temperature between 30 and 45 °C.', symptom_count:'Logged symptoms', ovulation:'Estimated ovulation', no_fertility:'Fertility estimate unavailable: more history or steadier intervals needed', optional:'optional',
+    invalid_temperature:'Check the temperature (30–45 °C or 86–113 °F).', symptom_count:'Logged symptoms', ovulation:'Estimated ovulation', no_fertility:'Fertility estimate unavailable: more history or steadier intervals needed', optional:'optional',
   };
   const PL = {
     title:'Mój cykl', subtitle:'Twój cykl, Twoja przestrzeń', calendar:'Kalendarz', history:'Historia', settings:'Ustawienia',
@@ -44,7 +44,7 @@
     add_period:'Zapisz miesiączkę', edit_period:'Edytuj miesiączkę', start:'Pierwszy dzień', end:'Ostatni dzień', ongoing:'Jeszcze trwa', save:'Zapisz',
     cancel:'Anuluj', remove:'Usuń', remove_period:'Usunąć tę miesiączkę?', remove_log:'Usunąć ten wpis?',
     end_period:'Zakończ miesiączkę', end_today:'Oznaczyć dzisiaj jako ostatni dzień?', journal:'Dziennik dnia', flow:'Krwawienie', mood:'Nastrój',
-    pain:'Ból (0–10)', temperature:'Temperatura (°C, opcjonalnie)', weight:'Waga', weight_input:'Waga (kg, opcjonalnie)', weight_input_lb:'Waga (lb, opcjonalnie)', weight_unit:'Jednostka wagi', kg:'Kilogramy (kg)', lb:'Funty (lb, USA)', note:'Notatki (opcjonalnie)', symptoms:'Objawy',
+    pain:'Ból (0–10)', temperature:'Temperatura (°C, opcjonalnie)', temperature_f:'Temperatura (°F, opcjonalnie)', temperature_unit:'Jednostka temperatury', c:'Celsjusz (°C)', f:'Fahrenheit (°F)', weight:'Waga', weight_input:'Waga (kg, opcjonalnie)', weight_input_lb:'Waga (lb, opcjonalnie)', weight_unit:'Jednostka wagi', kg:'Kilogramy (kg)', lb:'Funty (lb, USA)', note:'Notatki (opcjonalnie)', symptoms:'Objawy',
     none:'Nie zapisano', spotting:'Plamienie', light:'Skąpe', medium:'Umiarkowane', heavy:'Obfite', good:'Dobry', calm:'Spokojny',
     low:'Obniżony', irritable:'Drażliwość', anxious:'Niepokój', cramps:'Skurcze', headache:'Ból głowy', bloating:'Wzdęcia',
     fatigue:'Zmęczenie', acne:'Trądzik', breast_tenderness:'Tkliwość piersi', backache:'Ból pleców', nausea:'Nudności',
@@ -66,7 +66,7 @@
     day_details:'Szczegóły dnia', previous:'Poprzedni miesiąc', next_month:'Następny miesiąc', period_on_day:'Miesiączka tego dnia', no_period_on_day:'Brak zapisanej miesiączki',
     open_journal:'Otwórz dziennik', close:'Zamknij', empty_note:'Jak się czujesz?', edit:'Edytuj', date:'Data', days_short:'d',
     ago:'dni po terminie', confirm_automation:'Udostępnić odliczanie Home Assistantowi? Inni użytkownicy i automatyzacje HA mogą je zobaczyć.',
-    invalid_temperature:'Wpisz temperaturę od 30 do 45 °C.', symptom_count:'Zapisane objawy', ovulation:'Szacowana owulacja', no_fertility:'Prognoza płodności niedostępna: potrzeba więcej historii lub bardziej regularnych odstępów', optional:'opcjonalnie',
+    invalid_temperature:'Sprawdź temperaturę (30–45 °C lub 86–113 °F).', symptom_count:'Zapisane objawy', ovulation:'Szacowana owulacja', no_fertility:'Prognoza płodności niedostępna: potrzeba więcej historii lub bardziej regularnych odstępów', optional:'opcjonalnie',
   };
   const SYMPTOMS = ['cramps','headache','bloating','fatigue','acne','breast_tenderness','backache','nausea'];
   const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -75,11 +75,13 @@
   const iso = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
   const localDate = s => new Date(s+'T12:00:00');
   const inRange = (v, a, b) => !!a && !!b && a<=v && v<=b;
-  const empty = () => ({periods:[],logs:{},settings:{cycle_length:28,period_length:5,show_fertility:false,show_weight:false,weight_unit:'kg',automations:false}});
+  const empty = () => ({periods:[],logs:{},settings:{cycle_length:28,period_length:5,show_fertility:false,show_weight:false,weight_unit:'kg',temperature_unit:'c',automations:false}});
   // International avoirdupois pound: exactly 0.45359237 kg.
   const KG_PER_LB = 0.45359237;
   const weightUnit = settings => settings.weight_unit === 'lb' ? 'lb' : 'kg';
   const displayWeight = (kg,unit) => typeof kg==='number' && Number.isFinite(kg) ? Number((unit==='lb'?kg/KG_PER_LB:kg).toFixed(2)) : '';
+  const temperatureUnit = settings => settings.temperature_unit === 'f' ? 'f' : 'c';
+  const displayTemperature = (c,unit) => typeof c==='number' && Number.isFinite(c) ? Number((unit==='f'?c*9/5+32:c).toFixed(2)) : '';
   const styles = `
 :host{display:block;color:var(--primary-text-color,#20252d);font-family:var(--paper-font-body1_-_font-family,system-ui,sans-serif);--ct-rose:#bc527b;--ct-rose-bg:color-mix(in srgb,var(--ct-rose) 15%,transparent);--ct-teal:#268d83;--ct-muted:var(--secondary-text-color,#69737e);--ct-line:var(--divider-color,#dce1e6)}
 *{box-sizing:border-box}ha-card{display:block;border-radius:var(--ha-card-border-radius,16px);overflow:hidden;padding:0;background:var(--ha-card-background,var(--card-background-color,#fff))}
@@ -233,7 +235,13 @@ form{margin-top:12px}label.field{display:flex;flex-direction:column;gap:5px;font
         if(!item.start||(!item.end&&!fields.has('ongoing'))){this.error='invalid_period';this.showError();return;}
         if(this.editor.index>=0)p.periods[this.editor.index]=item;else p.periods.push(item);
       }else if(f.id==='journal-form'){
-        const temperature=fields.get('temperature');
+        const inputTemperature=fields.get('temperature'), tempUnit=temperatureUnit(p.settings);
+        const previousTemperature=p.logs[this.selected]?.temperature??null;
+        const tempValue=Number(inputTemperature);
+        // Keep canonical Celsius unchanged when editing unrelated fields.
+        const temperature=inputTemperature===null?previousTemperature:inputTemperature===''?null:
+          previousTemperature!==null&&tempValue===displayTemperature(previousTemperature,tempUnit)?previousTemperature:
+          tempUnit==='f'?(tempValue-32)*5/9:tempValue;
         // A hidden field must not erase a previously saved measurement.
         const weight=p.settings.show_weight&&fields.has('weight')?fields.get('weight'):null;
         const previous=p.logs[this.selected]?.weight_kg??null, unit=weightUnit(p.settings);
@@ -243,12 +251,12 @@ form{margin-top:12px}label.field{display:flex;flex-direction:column;gap:5px;font
           previous!==null&&n===displayWeight(previous,unit)?previous:
           unit==='lb'?(n===0.22?0.1:n*KG_PER_LB):n;
         p.logs[this.selected]={flow:fields.get('flow'),mood:fields.get('mood'),pain:Number(fields.get('pain')),
-          temperature:temperature===''?null:Number(temperature),weight_kg,symptoms:fields.getAll('symptom'),note:fields.get('note')};
+          temperature,weight_kg,symptoms:fields.getAll('symptom'),note:fields.get('note')};
       }else if(f.id==='settings-form'){
         const automation=fields.has('automations');
         if(automation&&!p.settings.automations&&!confirm(this.t('confirm_automation')))return;
         p.settings={cycle_length:Number(fields.get('cycle_length')),period_length:Number(fields.get('period_length')),
-          show_fertility:fields.has('show_fertility'),show_weight:fields.has('show_weight'),weight_unit:fields.get('weight_unit')||weightUnit(p.settings),automations:automation};
+          show_fertility:fields.has('show_fertility'),show_weight:fields.has('show_weight'),weight_unit:fields.get('weight_unit')||weightUnit(p.settings),temperature_unit:fields.get('temperature_unit')||temperatureUnit(p.settings),automations:automation};
       }else return;
       this.save(p);
     }
@@ -265,12 +273,12 @@ form{margin-top:12px}label.field{display:flex;flex-direction:column;gap:5px;font
     }
     renderJournal(){
       const l=this.state.profile.logs[this.selected]||{flow:'none',mood:'none',pain:0,temperature:null,weight_kg:null,symptoms:[],note:''};
-      const unit=weightUnit(this.state.profile.settings);
+      const unit=weightUnit(this.state.profile.settings), tempUnit=temperatureUnit(this.state.profile.settings);
       return '<div class="section"><h2>'+esc(this.t('journal'))+' · '+esc(this.fmt(this.selected))+'</h2><form id="journal-form"><div class="form-grid">'+
       this.field('flow',this.select('flow',['none','spotting','light','medium','heavy'],l.flow))+
       this.field('mood',this.select('mood',['none','good','calm','low','irritable','anxious'],l.mood))+
       this.field('pain','<input type="number" required name="pain" min="0" max="10" value="'+l.pain+'">')+
-      this.field('temperature','<input type="number" name="temperature" min="30" max="45" step="0.01" value="'+esc(l.temperature??'')+'">')+
+      this.field(tempUnit==='f'?'temperature_f':'temperature','<input type="number" inputmode="decimal" name="temperature" min="'+(tempUnit==='f'?'86':'30')+'" max="'+(tempUnit==='f'?'113':'45')+'" step="0.01" value="'+esc(displayTemperature(l.temperature,tempUnit))+'">')+
       (this.state.profile.settings.show_weight?this.field(unit==='lb'?'weight_input_lb':'weight_input','<input type="number" inputmode="decimal" name="weight" min="'+(unit==='lb'?'0.22':'0.1')+'" max="'+(unit==='lb'?'2204.62':'1000')+'" step="0.01" value="'+esc(displayWeight(l.weight_kg,unit))+'">'):'')+
       '</div><h3>'+esc(this.t('symptoms'))+'</h3><div class="chips">'+SYMPTOMS.map(s=>'<label class="chip"><input type="checkbox" name="symptom" value="'+s+'" '+(l.symptoms.includes(s)?'checked':'')+'>'+esc(this.t(s))+'</label>').join('')+
       '</div>'+this.field('note','<textarea name="note" maxlength="400" placeholder="'+esc(this.t('empty_note'))+'">'+esc(l.note)+'</textarea>')+
@@ -332,7 +340,7 @@ form{margin-top:12px}label.field{display:flex;flex-direction:column;gap:5px;font
       return '<h2>'+esc(this.t('privacy'))+'</h2><p class="notice">'+esc(this.t('privacy_text'))+'</p><form id="settings-form"><div class="form-grid">'+
       this.field('default_cycle','<input type="number" name="cycle_length" required min="15" max="120" value="'+p.cycle_length+'">')+
       this.field('default_period','<input type="number" name="period_length" required min="1" max="60" value="'+p.period_length+'">')+
-      '</div><label class="check"><input type="checkbox" name="show_fertility" '+(p.show_fertility?'checked':'')+'>'+esc(this.t('fertility_setting'))+'</label><label class="check"><input type="checkbox" name="show_weight" '+(p.show_weight?'checked':'')+'>'+esc(this.t('weight_setting'))+'</label><p class="notice">'+esc(this.t('weight_hint'))+'</p>'+this.field('weight_unit',this.select('weight_unit',['kg','lb'],weightUnit(p)))+'<label class="check"><input type="checkbox" name="automations" '+(p.automations?'checked':'')+'>'+esc(this.t('automation_setting'))+'</label><p class="notice">'+esc(this.t('automation_warning'))+'</p>'+
+      '</div><label class="check"><input type="checkbox" name="show_fertility" '+(p.show_fertility?'checked':'')+'>'+esc(this.t('fertility_setting'))+'</label><label class="check"><input type="checkbox" name="show_weight" '+(p.show_weight?'checked':'')+'>'+esc(this.t('weight_setting'))+'</label><p class="notice">'+esc(this.t('weight_hint'))+'</p>'+'<div class="form-grid">'+this.field('weight_unit',this.select('weight_unit',['kg','lb'],weightUnit(p)))+this.field('temperature_unit',this.select('temperature_unit',['c','f'],temperatureUnit(p)))+'</div><label class="check"><input type="checkbox" name="automations" '+(p.automations?'checked':'')+'>'+esc(this.t('automation_setting'))+'</label><p class="notice">'+esc(this.t('automation_warning'))+'</p>'+
       (p.automations&&this.state.automation_id?'<p class="notice">'+esc(this.t('automation_id'))+': <span class="code">'+esc(this.state.automation_id)+'</span></p>':'')+
       '<div class="actions"><button type="submit" class="btn primary">'+esc(this.t('save_settings'))+'</button></div></form><div class="section"><h2>'+esc(this.t('data'))+'</h2><div class="actions">'+this.button(this.t('export'),'export')+this.button(this.t('import'),'import')+this.button(this.t('erase'),'erase','danger')+'<input id="import-file" type="file" accept=".json,application/json" hidden></div></div>';
     }

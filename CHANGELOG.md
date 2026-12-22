@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.4 — temperature units
+- Add an independent, per-account Celsius/Fahrenheit preference in Settings (°C by default).
+- Convert optional journal temperatures and retain canonical Celsius in storage and JSON exports, preserving existing measurements.
+
 ## 0.1.3 — weight units
 - Add a per-account kg/lb preference in Settings (kg by default).
 - Convert journal input and history display consistently; retain canonical kilograms in storage and exports.

@@ -110,7 +110,7 @@ class CalendarTests(unittest.TestCase):
                                    "symptoms":["cramps","cramps"],"temperature":36.572,"note":"<test>"}
         l=m.validate_profile(p,TODAY)["logs"]["2026-12-20"]
         self.assertEqual(l["symptoms"],["cramps"])
-        self.assertEqual(l["temperature"],36.57)
+        self.assertEqual(l["temperature"],36.572)
         self.assertEqual(l["note"],"<test>")
         self.assertIsNone(l["weight_kg"])
 
@@ -151,6 +151,29 @@ class CalendarTests(unittest.TestCase):
         for value in (None, True, 1, [], {}, "lbs", "stone"):
             with self.subTest(value=value), self.assertRaises(m.InvalidProfile):
                 self.profile(weight_unit=value)
+
+    def test_temperature_units_and_precision(self):
+        p = self.profile(weight_unit="kg", temperature_unit="f")
+        p["logs"]["2026-12-20"] = {"temperature": (98.17 - 32) * 5 / 9}
+        clean = m.validate_profile(p, TODAY)
+        self.assertEqual(clean["settings"]["temperature_unit"], "f")
+        self.assertEqual(clean["settings"]["weight_unit"], "kg")
+        measurement = clean["logs"]["2026-12-20"]["temperature"]
+        self.assertAlmostEqual(measurement * 9 / 5 + 32, 98.17, places=2)
+        clean["settings"]["temperature_unit"] = "c"
+        self.assertEqual(m.validate_profile(clean, TODAY)["logs"]["2026-12-20"]["temperature"], measurement)
+        del clean["settings"]["temperature_unit"]
+        self.assertEqual(m.validate_profile(clean, TODAY)["settings"]["temperature_unit"], "c")
+        for value in (None, True, 1, [], {}, "kelvin", "F"):
+            with self.subTest(value=value), self.assertRaises(m.InvalidProfile):
+                self.profile(temperature_unit=value)
+        for value in (30, 45, None):
+            p["logs"]["2026-12-20"]["temperature"] = value
+            self.assertEqual(m.validate_profile(p, TODAY)["logs"]["2026-12-20"]["temperature"], value)
+        for value in (29.99, 45.01, True, "36.5", float("inf"), float("nan")):
+            with self.subTest(value=value), self.assertRaises(m.InvalidProfile):
+                p["logs"]["2026-12-20"]["temperature"] = value
+                m.validate_profile(p, TODAY)
 
     def test_invalid_weight(self):
         for value in (0, -1, 1000.01, True, "65", [], float("nan"), float("inf")):

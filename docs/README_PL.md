@@ -1,6 +1,6 @@
 # Cycle Tracker – instrukcja po polsku
 
-Cycle Tracker jest lokalnym kalendarzem cyklu w Home Assistant. Projekt opiekuje się nim [Mehitabe](https://github.com/Mehitabe). **Wersja 0.1.3 to wersja testowa**, po pierwszym sprawdzeniu instalacji, kalendarza i historii na prawdziwym HA. Wciąż wymaga pełnych testów akceptacyjnych.
+Cycle Tracker jest lokalnym kalendarzem cyklu w Home Assistant. Projekt opiekuje się nim [Mehitabe](https://github.com/Mehitabe). **Wersja 0.1.4 to wersja testowa**, po pierwszym sprawdzeniu instalacji, kalendarza i historii na prawdziwym HA. Wciąż wymaga pełnych testów akceptacyjnych.
 
 ## Zrzuty ekranu
 
@@ -15,7 +15,7 @@ Podgląd rzeczywistej karty pulpitu na fikcyjnych danych, w ciemnym motywie Home
 1. Rozpakuj archiwum. Skopiuj cały folder `custom_components/cycle_tracker` do folderu konfiguracji HA, zwykle `/config/custom_components/cycle_tracker`.
 2. Uruchom ponownie Home Assistant.
 3. Wejdź w Ustawienia → Urządzenia i usługi → Dodaj integrację → wybierz **Cycle Tracker**.
-4. W profilu użytkownika włącz tryb zaawansowany, jeśli nie widzisz zasobów pulpitów. Ustawienia → Pulpity → menu ⋮ → Zasoby → Dodaj zasób. URL: `/cycle_tracker/card.js?v=0.1.3`, typ moduł JavaScript.
+4. W profilu użytkownika włącz tryb zaawansowany, jeśli nie widzisz zasobów pulpitów. Ustawienia → Pulpity → menu ⋮ → Zasoby → Dodaj zasób. URL: `/cycle_tracker/card.js?v=0.1.4`, typ moduł JavaScript.
 5. Edytuj pulpit → Dodaj kartę → Ręcznie i wklej:
 
 ```yaml
@@ -32,10 +32,11 @@ Po publikacji repozytorium dodaj adres `https://github.com/Mehitabe/ha-cycle-tra
 
 - **Zapisz miesiączkę** — data pierwszego i ostatniego dnia krwawienia lub oznaczenie, że jeszcze trwa. Później zakończ albo ręcznie zmień datę końcową.
 - **Kalendarz** pokazuje zarejestrowane dni pełnym kolorem, prognozowane linią przerywaną, dziennik kropką. Kliknij dzień i otwórz dziennik.
-- **Dziennik** — krwawienie, nastrój, ból w skali 0–10, objawy, temperatura, opcjonalna waga (kg lub lb) i notatka.
+- **Dziennik** — krwawienie, nastrój, ból w skali 0–10, objawy, temperatura (°C lub °F), opcjonalna waga (kg lub lb) i notatka.
 - **Historia** — edycja i usuwanie okresów, wykres ostatnich długości cyklu, ostatnie wpisy dziennika.
 - **Ustawienia** — początkowa długość cyklu i miesiączki; opcjonalne dni płodne, pole wagi oraz automatyzacje, eksport/import JSON i wyczyszczenie profilu.
 - Aby zapisywać wagę, włącz **Pokaż pole wagi w dzienniku** i zapisz ustawienia. Pole jest domyślnie wyłączone. W **Jednostce wagi** wybierz kilogramy (kg) lub amerykańskie funty (lb). Zapisane pomiary przeliczają się automatycznie na ekranie, a eksport JSON zawsze zawiera wartość weight_kg w kilogramach. Wyłączenie ukrywa pomiary, ale ich nie usuwa; pozostają w prywatnym eksporcie JSON. Waga nie wpływa na prognozy ani zdarzenia automatyzacji.
+- W **Jednostce temperatury** wybierz stopnie Celsjusza (°C) lub Fahrenheita (°F), niezależnie od jednostki wagi. Wcześniejsze pomiary zostaną przeliczone w dzienniku; eksport JSON zapisuje temperaturę w °C. Temperatura pozostaje opcjonalna.
 - Prognozy obliczane są z mediany do sześciu ostatnich odstępów pomiędzy zapisanymi początkami i długości zamkniętych miesiączek. Bez historii używają ustawień początkowych.
 - Szacowane dni płodne i owulacja są domyślnie wyłączone. Wyświetlanie jest ograniczone, gdy zapisano mniej niż dwa odstępy, cykle różnią się o co najmniej 7 dni, prognozowany termin już minął lub mediana jest poza przedziałem 21–35 dni. To wyłącznie szacunki kalendarzowe, nie potwierdzenie owulacji ani metoda antykoncepcji. Temperatura jest zapisywana, ale nie jest używana do prognozowania. Brak miesiączki i inne niepokojące objawy wymagają niezależnej oceny, a nie interpretacji karty.
 
