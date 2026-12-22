@@ -2,7 +2,9 @@
 
 A local, private-by-default menstrual cycle calendar and journal. Built for the Home Assistant community, maintained by [Mehitabe](https://github.com/Mehitabe).
 
-**Version 0.1.5 — early preview.** The calculations have unit tests; initial installation and calendar/history rendering have been checked on a real Home Assistant instance. Full acceptance testing is still needed before public catalog submission.
+**Version 1.0.0 — first stable release.** Tested on a real Home Assistant installation, with automated calendar, frontend, privacy, and minimum-version runtime checks.
+
+[![Add Cycle Tracker to Home Assistant](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Mehitabe&repository=ha-cycle-tracker&category=integration)
 
 [Polska instrukcja 🇵🇱](docs/README_PL.md) · [Publication checklist](docs/PUBLISH_PL.md) · [Security and privacy](SECURITY.md)
 
@@ -27,14 +29,14 @@ A preview of the actual dashboard card with fictional sample data in a dark Home
 
 ## Install
 
-Minimum target version: Home Assistant 2025.7.0 (not yet verified on a live installation). Home Assistant 2026.11+ uses Marketplace rather than the older HACS front end.
+Minimum supported version: Home Assistant 2025.7.0 (automated runtime smoke test with the official HA image). Home Assistant 2026.11+ uses Marketplace rather than the older HACS front end.
 
-### Manual testing (recommended for this preview)
+### Manual installation
 
 1. Copy the full `custom_components/cycle_tracker/` directory into Home Assistant's configuration directory (typically `/config/custom_components/cycle_tracker/`).
 2. Restart Home Assistant.
 3. Go to Settings → Devices & services → Add integration → search for **Cycle Tracker** and complete setup.
-4. Go to Settings → Dashboards → menu (⋮) → Resources (**advanced mode** may need enabling in your HA profile). Add resource URL `/cycle_tracker/card.js?v=0.1.5`, type **JavaScript module**. For YAML-managed resources use the snippet below.
+4. Go to Settings → Dashboards → menu (⋮) → Resources (**advanced mode** may need enabling in your HA profile). Add resource URL `/cycle_tracker/card.js?v=1.0.0`, type **JavaScript module**. For YAML-managed resources use the snippet below.
 5. Edit a dashboard → Add card → Manual, and enter:
 
 ```yaml
@@ -46,15 +48,15 @@ For YAML-managed dashboard resources:
 ```yaml
 lovelace:
   resources:
-    - url: /cycle_tracker/card.js?v=0.1.5
+    - url: /cycle_tracker/card.js?v=1.0.0
       type: module
 ```
 
 Restart/reload as appropriate; clear the browser cache or update the URL version query after an upgrade.
 
-### HACS / Marketplace (once published)
+### HACS / Marketplace
 
-Once the repository is public on GitHub, add `https://github.com/Mehitabe/ha-cycle-tracker` as a custom repository, category **Integration**, then download/install it, restart HA and follow steps 3–5 above. Catalog inclusion is a separate review process; until then the custom repository link works subject to validation.
+[Open in your Home Assistant](https://my.home-assistant.io/redirect/hacs_repository/?owner=Mehitabe&repository=ha-cycle-tracker&category=integration) or add `https://github.com/Mehitabe/ha-cycle-tracker` as a custom repository, category **Integration**. Install the latest release, restart HA and follow steps 3–5 above. Inclusion in the default catalog is a separate review process.
 
 ## Using the card
 
@@ -106,9 +108,9 @@ Optional browser smoke test with Playwright and Chromium: `python tests/browser_
 
 Regenerate the documentation screenshots with `python docs/generate_screenshots.py` (Playwright, Chromium and Pillow required), or use the Documentation screenshots workflow. All previews use fictional data.
 
-Before publishing, validate GitHub Actions (hassfest + HACS) and perform the real-HA acceptance test in [docs/PUBLISH_PL.md](docs/PUBLISH_PL.md).
+The Home Assistant runtime compatibility workflow tests the declared minimum version against the official HA image: account separation, persistent storage, HTTP/WebSocket registration, daily timer registration and explicit opt-in/opt-out event delivery. The timer callback is invoked directly in the test. Before each release, verify all workflows and re-run the relevant acceptance checks in [docs/PUBLISH_PL.md](docs/PUBLISH_PL.md).
 
-Contributions are welcome; never attach actual health records or private HA logs to issues.
+Contributions and feature ideas are welcome in [Discussions](https://github.com/Mehitabe/ha-cycle-tracker/discussions); never attach actual health records or private HA logs to issues.
 
 ## License
 

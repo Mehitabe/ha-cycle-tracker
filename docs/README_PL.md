@@ -1,6 +1,6 @@
 # Cycle Tracker – instrukcja po polsku
 
-Cycle Tracker jest lokalnym kalendarzem cyklu w Home Assistant. Projekt opiekuje się nim [Mehitabe](https://github.com/Mehitabe). **Wersja 0.1.5 to wersja testowa**, po pierwszym sprawdzeniu instalacji, kalendarza i historii na prawdziwym HA. Wciąż wymaga pełnych testów akceptacyjnych.
+Cycle Tracker jest lokalnym kalendarzem cyklu w Home Assistant. Projekt opiekuje się nim [Mehitabe](https://github.com/Mehitabe). **Wersja 1.0.0 — pierwsze stabilne wydanie.** Przetestowana na rzeczywistym HA oraz w testach automatycznych. Minimalna obsługiwana wersja to Home Assistant 2025.7.0 (test środowiska uruchomieniowego na oficjalnym obrazie HA).
 
 ## Zrzuty ekranu
 
@@ -12,10 +12,10 @@ Podgląd rzeczywistej karty pulpitu na fikcyjnych danych, w ciemnym motywie Home
 
 ## Instalacja ręczna
 
-1. Rozpakuj archiwum. Skopiuj cały folder `custom_components/cycle_tracker` do folderu konfiguracji HA, zwykle `/config/custom_components/cycle_tracker`.
+1. Pobierz kod z najnowszego wydania i rozpakuj archiwum. Skopiuj cały folder `custom_components/cycle_tracker` do folderu konfiguracji HA, zwykle `/config/custom_components/cycle_tracker`.
 2. Uruchom ponownie Home Assistant.
 3. Wejdź w Ustawienia → Urządzenia i usługi → Dodaj integrację → wybierz **Cycle Tracker**.
-4. W profilu użytkownika włącz tryb zaawansowany, jeśli nie widzisz zasobów pulpitów. Ustawienia → Pulpity → menu ⋮ → Zasoby → Dodaj zasób. URL: `/cycle_tracker/card.js?v=0.1.5`, typ moduł JavaScript.
+4. W profilu użytkownika włącz tryb zaawansowany, jeśli nie widzisz zasobów pulpitów. Ustawienia → Pulpity → menu ⋮ → Zasoby → Dodaj zasób. URL: `/cycle_tracker/card.js?v=1.0.0`, typ moduł JavaScript.
 5. Edytuj pulpit → Dodaj kartę → Ręcznie i wklej:
 
 ```yaml
@@ -26,7 +26,7 @@ Możesz opcjonalnie nadać karcie tytuł przez `title: Mój cykl`. Jeżeli karta
 
 ## Instalacja z HACS / Marketplace
 
-Po publikacji repozytorium dodaj adres `https://github.com/Mehitabe/ha-cycle-tracker` jako niestandardowe repozytorium kategorii **Integration**. Zainstaluj, uruchom HA ponownie i wykonaj kroki 3–5. W HA od wersji 2026.11 HACS jest zastąpiony wbudowanym Marketplace (Ustawienia). Dopóki repozytorium nie zostało opublikowane, ten adres jest planowanym adresem.
+[Otwórz w swoim Home Assistant](https://my.home-assistant.io/redirect/hacs_repository/?owner=Mehitabe&repository=ha-cycle-tracker&category=integration) lub dodaj adres `https://github.com/Mehitabe/ha-cycle-tracker` jako niestandardowe repozytorium kategorii **Integration**. Zainstaluj najnowsze wydanie, uruchom HA ponownie i wykonaj kroki 3–5. W HA od wersji 2026.11 HACS jest zastąpiony wbudowanym Marketplace (Ustawienia). Zgłoszenie do głównego katalogu to osobny proces.
 
 ## Obsługa
 
@@ -48,6 +48,6 @@ Opcjonalne zdarzenie `cycle_tracker_update` raz dziennie o 00:01, z anonimowym i
 
 Eksport JSON zawiera prywatne informacje. Nigdy nie wrzucaj go do GitHub. Import zastępuje dane tylko bieżącego konta i wyłącza udostępnianie automatyzacjom. Usunięcie integracji nie usuwa automatycznie profili; użyj wyczyszczenia profilu przed deinstalacją. Kopie zapasowe mogą zachować wcześniejsze dane.
 
-## Wersja testowa
+## Wsparcie i rozwój
 
-Zgłaszaj problemy używając fikcyjnych dat i zanonimizowanych logów. Najpierw przetestuj na oddzielnym koncie HA i z przykładowymi danymi. Nie używaj jako jedynego miejsca przechowywania ważnych danych zdrowotnych.
+Pomysły na rozwój możesz zgłaszać w [Dyskusjach GitHub](https://github.com/Mehitabe/ha-cycle-tracker/discussions). Zgłaszaj problemy używając fikcyjnych dat i zanonimizowanych logów. Najpierw przetestuj na oddzielnym koncie HA i z przykładowymi danymi. Nie używaj jako jedynego miejsca przechowywania ważnych danych zdrowotnych.

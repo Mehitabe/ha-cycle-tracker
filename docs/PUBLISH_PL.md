@@ -1,10 +1,10 @@
 # Publikacja Cycle Tracker – Mehitabe
 
-Proponowana nazwa publicznego repozytorium: **Mehitabe/ha-cycle-tracker**.
+Publiczne repozytorium: **Mehitabe/ha-cycle-tracker**.
 
 ## 1. Przetestuj przed publikacją
 
-- Instalacja ręczna według [README_PL.md](README_PL.md), na HA 2025.7 lub nowszym. Wersję minimalną trzeba jeszcze zweryfikować; w razie konieczności podnieś ją w hacs.json.
+- Instalacja ręczna według [README_PL.md](README_PL.md), na HA 2025.7 lub nowszym. Minimalna wersja 2025.7.0 została sprawdzona w osobnym teście na oficjalnym obrazie HA; przy zmianach powtarzaj test.
 - Dwa osobne konta HA, w tym jedno nieadministracyjne: wpis użytkowniczki A nie może być dostępny dla użytkowniczki B przez kartę/API.
 - Zapis i odczyt danych po restarcie i ponownym wczytaniu integracji.
 - Kalendarz PL i EN, telefon / desktop, ciemny motyw.
@@ -46,11 +46,11 @@ Alternatywnie GitHub Desktop: File → Add local repository, wybierz folder proj
 
 W zakładce Actions uruchomią się testy, walidacja HACS i hassfest. Pierwsze uruchomienie HACS może wykazać dodatkowe wymagania (np. metadane repo lub brand). Nie ignoruj błędów; popraw je przed wnioskiem do katalogu.
 
-Po udanej weryfikacji utwórz pełne GitHub Release, tag `v0.1.5`, tytuł "Cycle Tracker 0.1.5". Manifest ma odpowiadającą wersję 0.1.5. Jeżeli wciąż to wersja testowa, oznacz jako prerelease; do katalogu przygotuj następnie pełne stabilne wydanie po testach.
+Po udanej weryfikacji utwórz pełne GitHub Release z tagiem zgodnym z wersją manifestu, np. `v1.0.0`, tytuł "Cycle Tracker 1.0.0". Jeżeli to wersja testowa, oznacz jako prerelease. Przed zgłoszeniem do katalogu opublikuj stabilne wydanie.
 
 ## 4. Dystrybucja
 
-Po publikacji repo użytkowniczki mogą dodać jego URL jako niestandardowe repozytorium (Integration) w HACS / Marketplace. Wygeneruj link do instalacji przy użyciu https://my.home-assistant.io/create-link/?redirect=hacs_repository.
+Użytkowniczki mogą już dodać URL publicznego repo jako niestandardowe repozytorium (Integration) w HACS / Marketplace. Link do instalacji znajduje się w README; obsługuje starszy HACS i nowszy Marketplace.
 
 Jeżeli wersja działa poprawnie i kontrole przechodzą:
 1. Zrób fork https://github.com/hacs/default.

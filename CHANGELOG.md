@@ -1,6 +1,17 @@
 # Changelog
 
-## 0.1.5 — clearer countdown\n- Remove redundant cycle-in-progress labels from Polish and English countdowns.\n- Show estimated delay in days and the original predicted date when a period has not been recorded by that date; avoid showing a delay for an ongoing recorded period.\n- Fix singular day wording.\n\n## 0.1.4 — temperature units
+## 1.0.0 — first stable release
+- First stable release of the local cycle calendar and journal, supporting Polish and English, kg/lb and °C/°F, optional fertility estimates and automation sharing.
+- Real HA acceptance checks: separate profiles, restart persistence, JSON export/import, mobile and desktop, light/dark themes and English/Polish.
+- Add continued runtime compatibility validation against the official Home Assistant 2025.7.0 image, including opt-in and opt-out event delivery.
+- Refresh installation documentation and add the Home Assistant install link. No profile storage format changes.
+
+## 0.1.5 — clearer countdown
+- Remove redundant cycle-in-progress labels from Polish and English countdowns.
+- Show estimated delay in days and the original predicted date when a period has not been recorded by that date; avoid showing a delay for an ongoing recorded period.
+- Fix singular day wording.
+
+## 0.1.4 — temperature units
 - Add an independent, per-account Celsius/Fahrenheit preference in Settings (°C by default).
 - Convert optional journal temperatures and retain canonical Celsius in storage and JSON exports, preserving existing measurements.
 
