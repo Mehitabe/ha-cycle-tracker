@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.4 — temperature units
+## 0.1.5 — clearer countdown\n- Remove redundant cycle-in-progress labels from Polish and English countdowns.\n- Show estimated delay in days and the original predicted date when a period has not been recorded by that date; avoid showing a delay for an ongoing recorded period.\n- Fix singular day wording.\n\n## 0.1.4 — temperature units
 - Add an independent, per-account Celsius/Fahrenheit preference in Settings (°C by default).
 - Convert optional journal temperatures and retain canonical Celsius in storage and JSON exports, preserving existing measurements.
 

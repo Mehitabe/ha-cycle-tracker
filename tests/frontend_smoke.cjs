@@ -35,6 +35,26 @@ const hass=(id,language='pl')=>({user:{id},language,callWS:async msg=>{
   const p=structuredClone(card.state.profile);p.periods.push({start:'2026-12-10',end:'2026-12-14'});
   p.logs['2026-12-22']={flow:'none',mood:'good',pain:1,temperature:null,symptoms:[],note:'<img src=x onerror=alert(1)>'};
   await card.save(p);assert.equal(records.alice.profile.periods.length,1);
+  // The hero displays only the estimate date in a normal cycle; delay is explicit.
+  assert.match(card.shadowRoot.innerHTML,/<strong>16 dni<\/strong><p class="muted">7 sty 2027<\/p>/);
+  assert.doesNotMatch(card.shadowRoot.innerHTML,/Cykl w toku|Cycle in progress/);
+  const initialSummary=structuredClone(card.state.summary);
+  Object.assign(card.state.summary,{status:'overdue',days_until_period:-3,next_period:'2026-12-19'});
+  card.render();
+  assert.match(card.shadowRoot.innerHTML,/<div class="eyebrow">Szacowane opóźnienie<\/div><strong>3 dni<\/strong><p class="muted">Przewidywany termin: 19 gru 2026<\/p>/);
+  card.state.summary.days_until_period=-1;card.render();
+  assert.match(card.shadowRoot.innerHTML,/<strong>1 dzień<\/strong>/);
+  card.hass=hass('alice','en');card.render();
+  assert.match(card.shadowRoot.innerHTML,/<div class="eyebrow">Estimated delay<\/div><strong>1 day<\/strong>/);
+  card.hass=hass('alice','pl');
+  Object.assign(card.state.summary,{status:'due',days_until_period:0,next_period:'2026-12-22'});card.render();
+  assert.match(card.shadowRoot.innerHTML,/<strong>Przewidywana miesiączka dzisiaj<\/strong>/);
+  assert.doesNotMatch(card.shadowRoot.innerHTML,/Szacowane opóźnienie/);
+  Object.assign(card.state.summary,{status:'period',days_until_period:-1,next_period:'2026-12-21'});card.render();
+  assert.match(card.shadowRoot.innerHTML,/<strong>Zapisana miesiączka<\/strong>/);
+  assert.doesNotMatch(card.shadowRoot.innerHTML,/Szacowane opóźnienie|Przewidywany termin:/);
+  card.state.summary=initialSummary;card.render();
+
   card.editor={kind:'journal'};card.render();
   assert.match(card.shadowRoot.innerHTML,/&lt;img src=x onerror=alert\(1\)&gt;/);
   assert.doesNotMatch(card.shadowRoot.innerHTML,/<img src=x/);
@@ -123,5 +143,5 @@ const hass=(id,language='pl')=>({user:{id},language,callWS:async msg=>{
   assert.equal(card.state.profile.periods.length,0);assert.match(card.shadowRoot.innerHTML,/Log a period to see your cycle/);
   assert.doesNotMatch(card.shadowRoot.innerHTML,/alert\(1\)/);
   assert.equal(window.customCards[0].type,'cycle-tracker-card');
-  console.log('Frontend smoke passed: render, escaping, WebSocket save, optional weight, kg/lb and °C/°F conversion, hidden-value preservation, account switch, EN/PL.');
+  console.log('Frontend smoke passed: countdown and delay, render, escaping, WebSocket save, optional weight, kg/lb and °C/°F conversion, hidden-value preservation, account switch, EN/PL.');
 })().catch(err=>{console.error(err);process.exitCode=1;});

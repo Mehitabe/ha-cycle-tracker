@@ -2,7 +2,7 @@
 
 A local, private-by-default menstrual cycle calendar and journal. Built for the Home Assistant community, maintained by [Mehitabe](https://github.com/Mehitabe).
 
-**Version 0.1.4 — early preview.** The calculations have unit tests; initial installation and calendar/history rendering have been checked on a real Home Assistant instance. Full acceptance testing is still needed before public catalog submission.
+**Version 0.1.5 — early preview.** The calculations have unit tests; initial installation and calendar/history rendering have been checked on a real Home Assistant instance. Full acceptance testing is still needed before public catalog submission.
 
 [Polska instrukcja 🇵🇱](docs/README_PL.md) · [Publication checklist](docs/PUBLISH_PL.md) · [Security and privacy](SECURITY.md)
 
@@ -16,7 +16,7 @@ A preview of the actual dashboard card with fictional sample data in a dark Home
 
 ## Features
 
-- Monthly calendar, recorded periods, countdown, cycle day, period history, recent cycle-length chart.
+- Monthly calendar, recorded periods, countdown, estimated delay if the predicted date has passed, cycle day, period history, recent cycle-length chart.
 - Click a day to log flow, mood, pain, symptoms, temperature (°C or °F), optional weight (kg or lb, off by default) and notes.
 - Add/edit/delete period ranges and ongoing periods; edit/delete daily logs.
 - Optional calendar-based fertility estimate. Estimates are not medical advice, ovulation confirmation or contraception.
@@ -34,7 +34,7 @@ Minimum target version: Home Assistant 2025.7.0 (not yet verified on a live inst
 1. Copy the full `custom_components/cycle_tracker/` directory into Home Assistant's configuration directory (typically `/config/custom_components/cycle_tracker/`).
 2. Restart Home Assistant.
 3. Go to Settings → Devices & services → Add integration → search for **Cycle Tracker** and complete setup.
-4. Go to Settings → Dashboards → menu (⋮) → Resources (**advanced mode** may need enabling in your HA profile). Add resource URL `/cycle_tracker/card.js?v=0.1.4`, type **JavaScript module**. For YAML-managed resources use the snippet below.
+4. Go to Settings → Dashboards → menu (⋮) → Resources (**advanced mode** may need enabling in your HA profile). Add resource URL `/cycle_tracker/card.js?v=0.1.5`, type **JavaScript module**. For YAML-managed resources use the snippet below.
 5. Edit a dashboard → Add card → Manual, and enter:
 
 ```yaml
@@ -46,7 +46,7 @@ For YAML-managed dashboard resources:
 ```yaml
 lovelace:
   resources:
-    - url: /cycle_tracker/card.js?v=0.1.4
+    - url: /cycle_tracker/card.js?v=0.1.5
       type: module
 ```
 

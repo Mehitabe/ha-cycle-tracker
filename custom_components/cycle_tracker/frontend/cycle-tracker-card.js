@@ -2,9 +2,9 @@
 (() => {
   const EN = {
     title:'Cycle Tracker', subtitle:'Your cycle, your space', calendar:'Calendar', history:'History', settings:'Settings',
-    day:'Cycle day', until:'Next period', cycle:'Typical cycle', duration:'Typical period', days:'days',
+    day:'Cycle day', until:'Next period', cycle:'Typical cycle', duration:'Typical period', days:'days', one_day:'day', delay:'Estimated delay', estimated_date:'Estimated date',
     today:'Today', period:'Period', predicted:'Estimated period', fertile:'Estimated fertile window', logged:'Journal entry',
-    no_data:'Log a period to see your cycle', tracking:'Cycle in progress', overdue:'Estimated date has passed',
+    no_data:'Log a period to see your cycle', 
     due:'Estimated period due today', next:'Estimated next period', period_now:'Period recorded', started:'Recorded period',
     no_history:'No periods yet', history_hint:'Add past periods to improve the estimate. Record the start and last day, inclusive.',
     add_period:'Log period', edit_period:'Edit period', start:'First day', end:'Last day', ongoing:'Still ongoing', save:'Save',
@@ -31,14 +31,14 @@
     range:'Recent cycle range', history_stats:'Cycle history', interval:'Cycle length', cycle_start:'Cycle start', refresh:'Refresh', private_off:'Private by default', sharing:'Automation sharing on',
     day_details:'Day details', previous:'Previous month', next_month:'Next month', period_on_day:'Period on this day', no_period_on_day:'No recorded period',
     open_journal:'Open journal', close:'Close', empty_note:'How are you feeling?', edit:'Edit', date:'Date', days_short:'d',
-    ago:'days past estimate', confirm_automation:'Share cycle countdown with Home Assistant? Other HA users and automations may see it.',
+    confirm_automation:'Share cycle countdown with Home Assistant? Other HA users and automations may see it.',
     invalid_temperature:'Check the temperature (30–45 °C or 86–113 °F).', symptom_count:'Logged symptoms', ovulation:'Estimated ovulation', no_fertility:'Fertility estimate unavailable: more history or steadier intervals needed', optional:'optional',
   };
   const PL = {
     title:'Mój cykl', subtitle:'Twój cykl, Twoja przestrzeń', calendar:'Kalendarz', history:'Historia', settings:'Ustawienia',
-    day:'Dzień cyklu', until:'Do miesiączki', cycle:'Typowy cykl', duration:'Typowa miesiączka', days:'dni',
+    day:'Dzień cyklu', until:'Do miesiączki', cycle:'Typowy cykl', duration:'Typowa miesiączka', days:'dni', one_day:'dzień', delay:'Szacowane opóźnienie', estimated_date:'Przewidywany termin',
     today:'Dzisiaj', period:'Miesiączka', predicted:'Prognoza miesiączki', fertile:'Szacowane dni płodne', logged:'Wpis w dzienniku',
-    no_data:'Zapisz miesiączkę, aby śledzić cykl', tracking:'Cykl w toku', overdue:'Minął przewidywany termin',
+    no_data:'Zapisz miesiączkę, aby śledzić cykl', 
     due:'Przewidywana miesiączka dzisiaj', next:'Przewidywana miesiączka', period_now:'Zapisana miesiączka', started:'Zapisana miesiączka',
     no_history:'Nie ma jeszcze miesiączek', history_hint:'Dodaj wcześniejsze miesiączki, aby poprawić prognozę. Zapisz pierwszy i ostatni dzień krwawienia.',
     add_period:'Zapisz miesiączkę', edit_period:'Edytuj miesiączkę', start:'Pierwszy dzień', end:'Ostatni dzień', ongoing:'Jeszcze trwa', save:'Zapisz',
@@ -65,7 +65,7 @@
     range:'Ostatni zakres długości cyklu', history_stats:'Długości cykli', interval:'Długość cyklu', cycle_start:'Początek cyklu', refresh:'Odśwież', private_off:'Domyślnie prywatnie', sharing:'Udostępnianie włączone',
     day_details:'Szczegóły dnia', previous:'Poprzedni miesiąc', next_month:'Następny miesiąc', period_on_day:'Miesiączka tego dnia', no_period_on_day:'Brak zapisanej miesiączki',
     open_journal:'Otwórz dziennik', close:'Zamknij', empty_note:'Jak się czujesz?', edit:'Edytuj', date:'Data', days_short:'d',
-    ago:'dni po terminie', confirm_automation:'Udostępnić odliczanie Home Assistantowi? Inni użytkownicy i automatyzacje HA mogą je zobaczyć.',
+    confirm_automation:'Udostępnić odliczanie Home Assistantowi? Inni użytkownicy i automatyzacje HA mogą je zobaczyć.',
     invalid_temperature:'Sprawdź temperaturę (30–45 °C lub 86–113 °F).', symptom_count:'Zapisane objawy', ovulation:'Szacowana owulacja', no_fertility:'Prognoza płodności niedostępna: potrzeba więcej historii lub bardziej regularnych odstępów', optional:'opcjonalnie',
   };
   const SYMPTOMS = ['cramps','headache','bloating','fatigue','acne','breast_tenderness','backache','nausea'];
@@ -349,9 +349,16 @@ form{margin-top:12px}label.field{display:flex;flex-direction:column;gap:5px;font
       let html='<style>'+styles+'</style><ha-card><div class="shell"><header><div><h1>'+esc(this.cfg.title||this.t('title'))+'</h1><p class="sub">'+t('subtitle')+'</p></div><span class="lock"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="9" width="12" height="9" rx="2"/><path d="M7 9V6a3 3 0 0 1 6 0v3"/></svg>'+t(this.state?.profile?.settings?.automations?'sharing':'private_off')+'</span></header>';
       if(!s){html+='<div class="busy" role="status">'+t(this.error?'error':'loading')+'</div>'+(this.error?this.button(t('retry'),'refresh'):'');this.shadowRoot.innerHTML=html+'</div></ha-card>';return;}
       const progress=s.cycle_day===null?0:Math.min(100,s.cycle_day/s.cycle_length*100);
-      let headline=s.days_until_period===null?t('no_data'):s.days_until_period<0?Math.abs(s.days_until_period)+' '+t('ago'):s.days_until_period===0?t('due'):s.days_until_period+' '+t('days');
-      const status=s.status==='period'?'period_now':s.status;
-      html+='<div class="hero"><div class="ring" style="--progress:'+progress+'%"><div><strong>'+(s.cycle_day??'—')+'</strong><span>'+t('day')+'</span></div></div><div class="hero-info"><div class="eyebrow">'+t(s.cycle_day===null?'title':'until')+'</div><strong>'+headline+'</strong><p class="muted">'+(s.next_period?esc(this.fmt(s.next_period))+' · ':'')+t(status)+'</p></div></div><div class="stats"><div class="stat"><span class="muted">'+t('cycle')+'</span><b>'+s.cycle_length+' <small>'+t('days')+'</small></b></div><div class="stat"><span class="muted">'+t('duration')+'</span><b>'+s.period_length+' <small>'+t('days')+'</small></b></div></div>';
+      const overdue=s.status==='overdue';
+      // An ongoing recorded period is not a missed prediction.
+      const periodPastEstimate=s.status==='period'&&s.days_until_period<=0;
+      const days=Math.abs(s.days_until_period);
+      const duration=days+' '+t(days===1?'one_day':'days');
+      const headline=s.days_until_period===null?t('no_data'):periodPastEstimate?t('period_now'):s.days_until_period===0?t('due'):duration;
+      const eyebrow=s.cycle_day===null?'title':overdue?'delay':periodPastEstimate?'period':'until';
+      const dateText=s.next_period&&!periodPastEstimate?(overdue?t('estimated_date')+': ':'')+esc(this.fmt(s.next_period)):'';
+      const detail=dateText?'<p class="muted">'+dateText+'</p>':'';
+      html+='<div class="hero"><div class="ring" style="--progress:'+progress+'%"><div><strong>'+(s.cycle_day??'—')+'</strong><span>'+t('day')+'</span></div></div><div class="hero-info"><div class="eyebrow">'+t(eyebrow)+'</div><strong>'+headline+'</strong>'+detail+'</div></div><div class="stats"><div class="stat"><span class="muted">'+t('cycle')+'</span><b>'+s.cycle_length+' <small>'+t('days')+'</small></b></div><div class="stat"><span class="muted">'+t('duration')+'</span><b>'+s.period_length+' <small>'+t('days')+'</small></b></div></div>';
       html+='<nav class="tabs" aria-label="'+t('calendar')+'">'+['calendar','history','settings'].map(tab=>'<button type="button" class="tab" data-action="tab" data-tab="'+tab+'" aria-pressed="'+(this.tab===tab)+'">'+t(tab)+'</button>').join('')+'</nav>';
       html+=this.tab==='calendar'?this.renderCalendar():this.tab==='history'?this.renderHistory():this.renderSettings();
       if(this.editor?.kind==='period')html+=this.renderPeriod();if(this.editor?.kind==='journal')html+=this.renderJournal();

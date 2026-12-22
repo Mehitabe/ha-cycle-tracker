@@ -39,6 +39,30 @@ with sync_playwright() as pw:
       el.setConfig({type:'custom:cycle-tracker-card'});window.setUser('a');window.records=records;
     }""")
     page.get_by_text("Dzień cyklu", exact=True).wait_for()
+    hero = page.locator(".hero-info")
+    assert hero.locator("strong").inner_text() == "16 dni"
+    assert hero.locator(".muted").inner_text() == "7 sty 2027"
+    page.evaluate("""() => {
+      const card=document.querySelector('cycle-tracker-card');
+      window.originalSummary=structuredClone(card.state.summary);
+      Object.assign(card.state.summary,{status:'overdue',days_until_period:-3,next_period:'2026-12-19'});
+      card.render();
+    }""")
+    assert hero.locator(".eyebrow").inner_text() == "Szacowane opóźnienie"
+    assert hero.locator("strong").inner_text() == "3 dni"
+    assert hero.locator(".muted").inner_text() == "Przewidywany termin: 19 gru 2026"
+    page.evaluate("""() => {
+      const card=document.querySelector('cycle-tracker-card');
+      Object.assign(card.state.summary,{status:'period',days_until_period:-1});
+      card.render();
+    }""")
+    assert hero.locator("strong").inner_text() == "Zapisana miesiączka"
+    assert hero.locator(".muted").count() == 0
+    page.evaluate("""() => {
+      const card=document.querySelector('cycle-tracker-card');
+      card.state.summary=window.originalSummary;
+      card.render();
+    }""")
     page.screenshot(path=str(root/"docs/preview-pl.png"), full_page=True)
     # Test journal update and escaped content.
     page.get_by_role("button", name="Otwórz dziennik").click()
@@ -170,5 +194,5 @@ with sync_playwright() as pw:
     page.get_by_text("Zapisz miesiączkę, aby śledzić cykl",exact=True).first.wait_for()
     assert page.evaluate("Object.keys(window.records.b.profile.logs).length") == 0
     assert errors == [], errors
-    print("Browser smoke: calendar, journal, optional weight, kg/lb and °C/°F conversion, period add/delete, settings, export, account switch passed.")
+    print("Browser smoke: countdown/delay, calendar, journal, optional weight, kg/lb and °C/°F conversion, period add/delete, settings, export, account switch passed.")
     browser.close()
