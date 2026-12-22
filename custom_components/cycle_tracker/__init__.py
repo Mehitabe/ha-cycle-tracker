@@ -46,20 +46,87 @@ class ProfileStore:
                 "automation_id": record["automation_id"] if record else None,
                 "summary": summarize(profile, dt_util.now().date())}
 
-    async def replace(self, user_id, revision, raw):
+    async def replace(self, user_id, revision, raw, reset_sharing=False):
         async with self.lock:
             old = self.records.get(user_id)
             if revision != (old["revision"] if old else 0):
                 raise InvalidProfile("conflict")
             profile = validate_profile(raw, dt_util.now().date())
+            recipients = [] if reset_sharing or not profile["periods"] or not old else list(old.get("shared_with", []))
             new = {"revision": revision+1,
                    "automation_id": old["automation_id"] if old else uuid4().hex,
-                   "profile": profile}
+                   "profile": profile,
+                   "shared_with": recipients}
             # Persist before exposing the new state; never overwrite another account.
             updated = {**self.records, user_id: new}
             await self.store.async_save({"records": updated})
             self.records = updated
             return self.snapshot(user_id)
+
+    async def _personal_user(self, user_id):
+        user = await self.hass.auth.async_get_user(user_id)
+        return user if user and user.is_active and not user.system_generated else None
+
+    async def view(self, user_id):
+        """Own profile plus the minimum forecast data explicitly shared with this account."""
+        async with self.lock:
+            result = self.snapshot(user_id)
+            own = self.records.get(user_id, {})
+            result["share_recipients"] = []
+            result["shared_forecasts"] = []
+            for recipient_id in own.get("shared_with", []):
+                recipient = await self._personal_user(recipient_id)
+                result["share_recipients"].append({
+                    "id": recipient_id,
+                    "name": getattr(recipient, "name", None) if recipient else None,
+                })
+            if await self._personal_user(user_id) is None:
+                return result
+            for owner_id, record in self.records.items():
+                if owner_id == user_id or user_id not in record.get("shared_with", []):
+                    continue
+                owner = await self._personal_user(owner_id)
+                if owner is None:
+                    continue
+                summary = summarize(record["profile"], dt_util.now().date())
+                days = summary["days_until_period"]
+                next_period = summary["next_period"]
+                # Do not imply a new missed period when the recorded period is still active.
+                if summary["status"] == "period" and days is not None and days <= 0:
+                    days = next_period = None
+                result["shared_forecasts"].append({
+                    "name": getattr(owner, "name", None),
+                    "next_period": next_period,
+                    "days_until_period": days,
+                })
+            return result
+
+    async def share(self, owner_id, recipient_id, enabled):
+        """Change only the logged-in owner's grants; identifiers are not access tokens."""
+        if not isinstance(recipient_id, str) or not 1 <= len(recipient_id) <= 64 or recipient_id == owner_id:
+            raise InvalidProfile("invalid_recipient")
+        async with self.lock:
+            if await self._personal_user(owner_id) is None:
+                raise InvalidProfile("unauthorized")
+            old = self.records.get(owner_id)
+            if not old or (enabled and not old["profile"]["periods"]):
+                raise InvalidProfile("share_no_period")
+            recipients = list(old.get("shared_with", []))
+            if enabled:
+                if await self._personal_user(recipient_id) is None:
+                    raise InvalidProfile("invalid_recipient")
+                if recipient_id not in recipients:
+                    if len(recipients) >= 20:
+                        raise InvalidProfile("share_limit")
+                    recipients.append(recipient_id)
+            else:
+                recipients = [uid for uid in recipients if uid != recipient_id]
+            # Grant metadata is stored outside the exported/imported profile; ordinary
+            # profile edits cannot inject it or restore a revoked grant.
+            updated = {**self.records, owner_id: {**old, "shared_with": recipients}}
+            await self.store.async_save({"records": updated})
+            self.records = updated
+        return await self.view(owner_id)
 
     async def publish(self, *_):
         """Opt-in automation summary at local 00:01, not emitted for private profiles."""
@@ -84,6 +151,7 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     ])
     websocket_api.async_register_command(hass, ws_get)
     websocket_api.async_register_command(hass, ws_save)
+    websocket_api.async_register_command(hass, ws_share)
     return True
 
 
@@ -117,13 +185,14 @@ def _runtime(hass, connection, msg):
 async def ws_get(hass, connection, msg):
     runtime = _runtime(hass, connection, msg)
     if runtime:
-        connection.send_result(msg["id"], runtime.snapshot(connection.user.id))
+        connection.send_result(msg["id"], await runtime.view(connection.user.id))
 
 
 @websocket_api.websocket_command({
     vol.Required("type"): DOMAIN + "/save",
     vol.Required("revision"): vol.All(int, vol.Range(min=0)),
     vol.Required("profile"): dict,
+    vol.Optional("reset_sharing", default=True): bool,
 })
 @websocket_api.async_response
 async def ws_save(hass, connection, msg):
@@ -131,8 +200,28 @@ async def ws_save(hass, connection, msg):
     if not runtime:
         return
     try:
-        result = await runtime.replace(connection.user.id, msg["revision"], msg["profile"])
+        # Old cached cards cannot distinguish import from an ordinary edit. Revoke
+        # grants on legacy saves rather than silently retain them after an import.
+        await runtime.replace(connection.user.id, msg["revision"], msg["profile"], msg.get("reset_sharing", True))
+        result = await runtime.view(connection.user.id)
     except InvalidProfile as exc:
         connection.send_error(msg["id"], str(exc), "Cycle Tracker data could not be saved")
+    else:
+        connection.send_result(msg["id"], result)
+
+@websocket_api.websocket_command({
+    vol.Required("type"): DOMAIN + "/share",
+    vol.Required("recipient_id"): str,
+    vol.Required("enabled"): bool,
+})
+@websocket_api.async_response
+async def ws_share(hass, connection, msg):
+    runtime = _runtime(hass, connection, msg)
+    if not runtime:
+        return
+    try:
+        result = await runtime.share(connection.user.id, msg["recipient_id"], msg["enabled"])
+    except InvalidProfile as exc:
+        connection.send_error(msg["id"], str(exc), "Cycle Tracker sharing could not be changed")
     else:
         connection.send_result(msg["id"], result)

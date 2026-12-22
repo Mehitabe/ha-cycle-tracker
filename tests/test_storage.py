@@ -32,7 +32,7 @@ def identity_decorator(*args, **kwargs):
 
 
 ws = SimpleNamespace(websocket_command=identity_decorator, async_response=lambda f:f)
-vol = _module("voluptuous",Required=lambda k:k,All=lambda *x:x,Range=lambda **x:x)
+vol = _module("voluptuous",Required=lambda k:k,Optional=lambda k,**kw:k,All=lambda *x:x,Range=lambda **x:x)
 stubs={
     "voluptuous":vol,
     "homeassistant":_module("homeassistant"),
@@ -68,8 +68,9 @@ class StorageTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         FakeStore.data=None
         self.events=[]
+        self.users={uid:SimpleNamespace(is_active=True,system_generated=False,name=uid.upper()) for uid in ("a","b","c")}
         async def auth(uid):
-            return SimpleNamespace(is_active=True,system_generated=False) if uid in ("a","b") else None
+            return self.users.get(uid)
         self.hass=SimpleNamespace(data={},bus=SimpleNamespace(async_fire=lambda t,p:self.events.append((t,p))),
                                   auth=SimpleNamespace(async_get_user=auth))
         self.runtime=integration.ProfileStore(self.hass)
@@ -143,6 +144,74 @@ class StorageTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(event,"cycle_tracker_update")
         self.assertEqual(set(payload),{"profile_id","days_until_period"})
         self.assertEqual(payload["days_until_period"],16)
+
+    async def test_shared_forecast_scope_persistence_and_revocation(self):
+        a,b,c=Connection("a"),Connection("b"),Connection("c")
+        p=integration.empty_profile()
+        p["periods"]=[{"start":"2026-12-10","end":"2026-12-14"}]
+        p["logs"]["2026-12-20"]={"weight_kg":64.12,"temperature":37.1,"note":"Private diary"}
+        p["shared_with"]=["c"]  # import/profile data must never inject grants.
+        await integration.ws_save(self.hass,a,{"id":1,"revision":0,"profile":p})
+        await integration.ws_get(self.hass,b,{"id":2,"user_id":"a"})
+        self.assertEqual(b.result["shared_forecasts"],[])
+        self.assertEqual(b.result["profile"]["periods"],[])
+        self.assertEqual(a.result["share_recipients"],[])
+        await integration.ws_share(self.hass,a,{"id":3,"recipient_id":"b","enabled":True})
+        self.assertEqual(a.result["share_recipients"],[{"id":"b","name":"B"}])
+        await integration.ws_get(self.hass,b,{"id":4,"user_id":"a"})
+        self.assertEqual(b.result["shared_forecasts"],[{"name":"A","next_period":"2027-01-07","days_until_period":16}])
+        self.assertEqual(b.result["profile"]["periods"],[])
+        self.assertEqual(b.result["profile"]["logs"],{})
+        self.assertEqual(b.result["share_recipients"],[])
+        self.assertNotIn("Private diary",str(b.result))
+        await integration.ws_get(self.hass,c,{"id":5,"user_id":"a"})
+        self.assertEqual(c.result["shared_forecasts"],[])
+        # A recipient cannot grant access to somebody else's forecast.
+        await integration.ws_share(self.hass,b,{"id":6,"owner_id":"a","recipient_id":"c","enabled":True})
+        self.assertEqual(b.error,"share_no_period")
+        # Save another period setting; preserve the grant outside the profile.
+        p["settings"]["cycle_length"]=30
+        await integration.ws_save(self.hass,a,{"id":7,"revision":1,"profile":p,"reset_sharing":False})
+        await integration.ws_get(self.hass,b,{"id":8})
+        self.assertEqual(b.result["shared_forecasts"][0]["days_until_period"],18)
+        new=integration.ProfileStore(self.hass);await new.load()
+        self.assertEqual((await new.view("b"))["shared_forecasts"],b.result["shared_forecasts"])
+        await self.runtime.publish()
+        self.assertEqual(self.events,[])
+        # Disabled owners and deleted/disabled recipients do not receive data.
+        self.users["a"].is_active=False
+        self.assertEqual((await new.view("b"))["shared_forecasts"],[])
+        self.users["a"].is_active=True
+        self.users["b"].is_active=False
+        self.assertEqual((await new.view("b"))["shared_forecasts"],[])
+        self.users["b"].is_active=True
+        await integration.ws_share(self.hass,a,{"id":9,"recipient_id":"b","enabled":False})
+        await integration.ws_get(self.hass,b,{"id":10})
+        self.assertEqual(b.result["shared_forecasts"],[])
+        self.assertEqual((await self.runtime.view("a"))["share_recipients"],[])
+
+    async def test_share_rejects_bad_recipient_and_reset_revokes(self):
+        a=Connection("a")
+        p=integration.empty_profile()
+        p["periods"]=[{"start":"2026-12-10","end":"2026-12-14"}]
+        await self.runtime.replace("a",0,p)
+        self.users["c"].system_generated=True
+        for uid in ("a","c","deleted","", "x"*65):
+            a.error=None
+            await integration.ws_share(self.hass,a,{"id":1,"recipient_id":uid,"enabled":True})
+            self.assertEqual(a.error,"invalid_recipient")
+        await self.runtime.share("a","b",True)
+        # Import or erase removes grants, regardless of the incoming data.
+        await integration.ws_save(self.hass,a,{"id":2,"revision":1,"profile":p,"reset_sharing":True})
+        self.assertEqual((await self.runtime.view("b"))["shared_forecasts"],[])
+        await self.runtime.share("a","b",True)
+        await self.runtime.replace("a",2,integration.empty_profile())
+        self.assertEqual((await self.runtime.view("b"))["shared_forecasts"],[])
+        await self.runtime.replace("a",3,p)
+        self.assertEqual((await self.runtime.view("b"))["shared_forecasts"],[])
+        await self.runtime.share("a","b",True)
+        await integration.ws_save(self.hass,a,{"id":3,"revision":4,"profile":p})
+        self.assertEqual((await self.runtime.view("b"))["shared_forecasts"],[])
 
     async def test_inactive_and_system_users(self):
         for connection in (Connection("a",active=False),Connection("b",system=True)):

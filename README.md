@@ -2,7 +2,7 @@
 
 A local, private-by-default menstrual cycle calendar and journal. Built for the Home Assistant community, maintained by [Mehitabe](https://github.com/Mehitabe).
 
-**Version 1.0.0 — first stable release.** Tested on a real Home Assistant installation, with automated calendar, frontend, privacy, and minimum-version runtime checks.
+**New in 1.1.0: share your period forecast with a partner or another trusted HA user.** You decide who can see your estimated date and countdown. Your journal and cycle history remain private.
 
 [![Add Cycle Tracker to Home Assistant](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Mehitabe&repository=ha-cycle-tracker&category=integration)
 
@@ -11,6 +11,10 @@ A local, private-by-default menstrual cycle calendar and journal. Built for the 
 ## Screenshots
 
 A preview of the actual dashboard card with fictional sample data in a dark Home Assistant theme. The English example uses US pounds (lb) and Fahrenheit (°F); the Polish example uses kilograms (kg) and Celsius (°C). Click a screenshot to enlarge it.
+
+**New: compact shared forecast card** — add a read-only countdown to a trusted person’s dashboard, with a custom title and a settings gear.
+
+[![Shared period forecast (fictional data)](docs/screenshots/shared-en.webp)](docs/screenshots/shared-en.webp)
 
 | Calendar | Cycle history | Daily journal (lb) | Settings |
 | :---: | :---: | :---: | :---: |
@@ -24,6 +28,7 @@ A preview of the actual dashboard card with fictional sample data in a dark Home
 - Optional calendar-based fertility estimate. Estimates are not medical advice, ovulation confirmation or contraception.
 - Separate local profiles per authenticated HA user; Polish and English card content; adapts to HA light/dark theme.
 - JSON export, import and profile reset.
+- Opt-in sharing of the estimated next period date and countdown with individually selected HA accounts, including a compact partner dashboard card with a customizable title and revocable access.
 - Opt-in automation event at 00:01 in Home Assistant's local time zone.
 - No external dependencies beyond Home Assistant, no cloud services, no telemetry.
 
@@ -36,7 +41,7 @@ Minimum supported version: Home Assistant 2025.7.0 (automated runtime smoke test
 1. Copy the full `custom_components/cycle_tracker/` directory into Home Assistant's configuration directory (typically `/config/custom_components/cycle_tracker/`).
 2. Restart Home Assistant.
 3. Go to Settings → Devices & services → Add integration → search for **Cycle Tracker** and complete setup.
-4. Go to Settings → Dashboards → menu (⋮) → Resources (**advanced mode** may need enabling in your HA profile). Add resource URL `/cycle_tracker/card.js?v=1.0.0`, type **JavaScript module**. For YAML-managed resources use the snippet below.
+4. Go to Settings → Dashboards → menu (⋮) → Resources (**advanced mode** may need enabling in your HA profile). Add resource URL `/cycle_tracker/card.js?v=1.1.0`, type **JavaScript module**. For YAML-managed resources use the snippet below.
 5. Edit a dashboard → Add card → Manual, and enter:
 
 ```yaml
@@ -48,7 +53,7 @@ For YAML-managed dashboard resources:
 ```yaml
 lovelace:
   resources:
-    - url: /cycle_tracker/card.js?v=1.0.0
+    - url: /cycle_tracker/card.js?v=1.1.0
       type: module
 ```
 
@@ -71,7 +76,25 @@ Missing logged periods or irregular cycles can skew all calculations. A missed p
 
 ## Privacy and automations
 
-The profile is tied to the **signed-in Home Assistant account**. The server derives the user ID from the authenticated WebSocket: the caller cannot supply a different user ID. No public entities, external requests or automation events are emitted by default. Storage in `.storage/cycle_tracker.profiles` is local and private-permissions, not application-encrypted; server administrators, backups and shared logins can still expose the data. Use a personal HA account. JSON exports contain intimate data: keep them private.
+The full profile is tied to the **signed-in Home Assistant account**. The server derives the owner ID from the authenticated WebSocket: the caller cannot read or edit another full profile. No public entities, external requests or automation events are emitted by default. Storage in `.storage/cycle_tracker.profiles` is local and private-permissions, not application-encrypted; server administrators, backups and shared logins can still expose the data. Use a personal HA account. JSON exports contain intimate data: keep them private.
+
+### Share the forecast with another HA account
+
+1. On the recipient's account, open Cycle Tracker → Settings and copy **Your HA account ID**. It is an identifier, not a password; share it with the person who wants to grant forecast access.
+2. On the owner's own account, open Settings → **Share forecast with another HA user**, paste the recipient's ID and confirm **Share forecast**. At least one period must be recorded before granting access.
+3. The recipient sees **Shared forecasts** on the Calendar tab; the card refreshes approximately once a minute when not editing. Alternatively, add a compact, read-only card to a dashboard:
+
+```yaml
+type: custom:cycle-tracker-card
+view: shared
+title: Partner’s cycle
+```
+
+The optional `title` sets the card heading. In the compact view, open the settings gear to copy your account ID. Sender names are shown when more than one forecast is shared.
+
+Each grant is explicit and applies only to the selected authenticated HA account. The recipient sees only the estimated next period date and number of days (or estimated delay), along with the owner’s HA display name where needed to distinguish forecasts. They cannot read the owner's calendar, journal, weight, symptoms, history, settings, or edit the owner's data. The feature does not create public entities or emit automation events. In Settings, **Revoke access** removes a grant on the server immediately; a viewing card removes it on refresh (up to approximately one minute while connected and not editing). A recipient could retain information previously seen. Importing JSON, erasing a profile, or removing all recorded periods revokes outgoing grants. Grants are stored outside the portable profile and are not exported. A save from an old cached frontend revokes grants for safety, so update the resource URL after upgrading. No HA accounts are listed globally by the integration.
+
+### Automation events
 
 For optional HA automation, enable sharing in Settings. Copy the displayed profile ID. At **00:01** HA local time the integration emits a `cycle_tracker_update` event (if HA is running). The event contains only `profile_id` and `days_until_period`; it can nevertheless reveal sensitive information and may be logged. Example automation:
 

@@ -23,10 +23,11 @@ with sync_playwright() as pw:
       const p=empty();p.periods=[{start:'2026-10-15',end:'2026-10-19'},{start:'2026-11-12',end:'2026-11-16'},{start:'2026-12-10',end:'2026-12-14'}];
       p.logs['2026-12-22']={flow:'none',mood:'good',pain:1,temperature:null,symptoms:['fatigue'],note:'Fictional demo'};
       p.settings.show_fertility=true;
-      const records={a:{revision:1,profile:p},b:{revision:0,profile:empty()}};
+      const records={a:{revision:1,profile:p},b:{revision:0,profile:empty()},c:{revision:0,profile:empty()}};
+      const grants={a:[],b:[],c:[]};
       function result(u){
         const r=records[u], has=r.profile.periods.length>0;
-        return structuredClone({...r,automation_id:'fictional',summary:{today:'2026-12-22',cycle_day:has?13:null,cycle_length:28,period_length:5,
+        return structuredClone({...r,automation_id:'fictional',share_recipients:grants[u].map(id=>({id,name:'Fictional '+id})),shared_forecasts:Object.entries(grants).filter(([owner,recipients])=>recipients.includes(u)).map(([owner])=>({name:'Fictional '+owner,next_period:'2027-01-07',days_until_period:16})),summary:{today:'2026-12-22',cycle_day:has?13:null,cycle_length:28,period_length:5,
          sample_count:has?2:0,cycle_range:has?[28,28]:null,intervals:has?[28,28]:[],durations:has?[5,5,5]:[],
          irregular_estimate:false,next_period:has?'2027-01-07':null,next_period_end:has?'2027-01-11':null,
          days_until_period:has?16:null,ovulation_estimate:has&&r.profile.settings.show_fertility?'2026-12-24':null,
@@ -34,9 +35,12 @@ with sync_playwright() as pw:
       }
       window.setUser=u=>{el.hass={language:'pl',user:{id:u},callWS:async msg=>{
         if(msg.type==='cycle_tracker/save'){if(msg.revision!==records[u].revision)throw {code:'conflict'};records[u]={revision:records[u].revision+1,profile:structuredClone(msg.profile)};}
+        if(msg.type==='cycle_tracker/share'){
+          if(msg.enabled)grants[u].push(msg.recipient_id);else grants[u]=grants[u].filter(id=>id!==msg.recipient_id);
+        }
         return result(u);
       }}};
-      el.setConfig({type:'custom:cycle-tracker-card'});window.setUser('a');window.records=records;
+      el.setConfig({type:'custom:cycle-tracker-card'});window.setUser('a');window.records=records;window.grants=grants;
     }""")
     page.get_by_text("Dzień cyklu", exact=True).wait_for()
     hero = page.locator(".hero-info")
@@ -193,6 +197,49 @@ with sync_playwright() as pw:
     page.evaluate("window.setUser('b')")
     page.get_by_text("Zapisz miesiączkę, aby śledzić cykl",exact=True).first.wait_for()
     assert page.evaluate("Object.keys(window.records.b.profile.logs).length") == 0
+    # Grant from the owner, check the normal and compact shared views, then revoke.
+    page.evaluate("window.setUser('a')")
+    page.get_by_role("button",name="Ustawienia",exact=True).click()
+    page.locator("input[name=recipient]").fill("b")
+    page.get_by_role("button",name="Udostępnij prognozę",exact=True).click()
+    page.wait_for_function("window.grants.a.includes('b')")
+    page.get_by_text("Fictional b",exact=True).wait_for()
+    page.evaluate("window.setUser('b')")
+    page.locator(".shared-forecast").wait_for()
+    assert page.locator(".shared-forecast strong").inner_text() == "16 dni"
+    assert page.locator(".shared-forecast").get_by_text("7 sty 2027").count()==1
+    page.evaluate("document.querySelector('cycle-tracker-card').setConfig({type:'custom:cycle-tracker-card',view:'shared',title:'Cykl partnerki'})")
+    assert page.get_by_role("heading",name="Cykl partnerki").count()==1
+    assert page.locator(".shared-forecast strong").inner_text() == "16 dni"
+    assert page.locator(".shared-forecast h3").count()==0
+    assert page.get_by_text("Tylko odczyt",exact=False).count()==0
+    assert page.get_by_role("button",name="Kopiuj identyfikator").count()==0
+    gear=page.get_by_role("button",name="Ustawienia",exact=True)
+    gear.click()
+    assert gear.get_attribute("aria-expanded")=="true"
+    assert page.get_by_text("Identyfikator Twojego konta HA",exact=False).count()==1
+    assert page.locator("#shared-settings-panel .code").inner_text()=="b"
+    assert page.get_by_role("button",name="Kopiuj identyfikator").count()==1
+    gear.click()
+    assert gear.get_attribute("aria-expanded")=="false"
+    assert page.get_by_role("button",name="Kopiuj identyfikator").count()==0
+    page.set_viewport_size({"width":320,"height":920})
+    assert page.evaluate("document.querySelector('cycle-tracker-card').shadowRoot.querySelector('.shared-shell').scrollWidth <= document.querySelector('cycle-tracker-card').shadowRoot.querySelector('.shared-shell').clientWidth")
+    page.set_viewport_size({"width":420,"height":920})
+    gear.click()
+    assert page.get_by_role("button",name="Otwórz dziennik").count()==0
+    assert page.get_by_role("button",name="Zapisz miesiączkę").count()==0
+    page.evaluate("window.setUser('c')")
+    page.get_by_text("Żadna prognoza nie jest udostępniona temu kontu.").wait_for()
+    assert page.get_by_role("button",name="Kopiuj identyfikator").count()==0
+    assert page.locator(".shared-forecast").count()==0
+    page.evaluate("""() => {document.querySelector('cycle-tracker-card').setConfig({type:'custom:cycle-tracker-card'});window.setUser('a');}""")
+    page.get_by_role("button",name="Ustawienia",exact=True).click()
+    page.get_by_role("button",name="Cofnij dostęp",exact=True).click()
+    page.wait_for_function("window.grants.a.length===0")
+    page.evaluate("window.setUser('b')")
+    page.get_by_text("Zapisz miesiączkę, aby śledzić cykl",exact=True).first.wait_for()
+    assert page.locator(".shared-forecast").count()==0
     assert errors == [], errors
     print("Browser smoke: countdown/delay, calendar, journal, optional weight, kg/lb and °C/°F conversion, period add/delete, settings, export, account switch passed.")
     browser.close()

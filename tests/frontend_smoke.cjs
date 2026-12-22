@@ -4,6 +4,7 @@ const assert=require('node:assert/strict');
 class Shadow {
   addEventListener(){}
   querySelectorAll(){return [];}
+  querySelector(){return null;}
   getElementById(){return {innerHTML:''};}
   set innerHTML(html){this.html=html;}
   get innerHTML(){return this.html||'';}
@@ -16,7 +17,9 @@ let Card;
 global.customElements={get:()=>Card,define:(_name,cls)=>{Card=cls;}};
 require('../custom_components/cycle_tracker/frontend/cycle-tracker-card.js');
 const empty=()=>({periods:[],logs:{},settings:{cycle_length:28,period_length:5,show_fertility:false,automations:false}});
-const records={alice:{profile:empty(),revision:0},bob:{profile:empty(),revision:0}};
+const records={alice:{profile:empty(),revision:0},bob:{profile:empty(),revision:0},charlie:{profile:empty(),revision:0}};
+const grants={alice:[],bob:[],charlie:[]};
+global.confirm=()=>true;
 const summary=p=>({today:'2026-12-22',cycle_day:p.periods.length?13:null,cycle_length:28,period_length:5,days_until_period:p.periods.length?16:null,
   sample_count:0,cycle_range:null,intervals:[],durations:[],irregular_estimate:false,next_period:p.periods.length?'2027-01-07':null,next_period_end:p.periods.length?'2027-01-11':null,
   ovulation_estimate:null,fertile_start:null,fertile_end:null,status:p.periods.length?'tracking':'no_data'});
@@ -25,7 +28,13 @@ const hass=(id,language='pl')=>({user:{id},language,callWS:async msg=>{
   if(msg.type==='cycle_tracker/save'){
     assert.equal(msg.revision,records[id].revision);records[id]={profile:structuredClone(msg.profile),revision:msg.revision+1};
   }
-  return structuredClone({...records[id],summary:summary(records[id].profile),automation_id:'demo'});
+  if(msg.type==='cycle_tracker/share'){
+    if(msg.enabled){assert.ok(Object.hasOwn(records,msg.recipient_id));grants[id].push(msg.recipient_id);}
+    else grants[id]=grants[id].filter(r=>r!==msg.recipient_id);
+  }
+  return structuredClone({...records[id],summary:summary(records[id].profile),automation_id:'demo',
+    share_recipients:grants[id].map(r=>({id:r,name:r})),
+    shared_forecasts:Object.entries(grants).filter(([owner,recipients])=>recipients.includes(id)).map(([owner])=>({name:owner,next_period:summary(records[owner].profile).next_period,days_until_period:summary(records[owner].profile).days_until_period}))});
 }});
 (async()=>{
   const card=new Card();card.setConfig({type:'custom:cycle-tracker-card'});card.hass=hass('alice');
@@ -143,5 +152,44 @@ const hass=(id,language='pl')=>({user:{id},language,callWS:async msg=>{
   assert.equal(card.state.profile.periods.length,0);assert.match(card.shadowRoot.innerHTML,/Log a period to see your cycle/);
   assert.doesNotMatch(card.shadowRoot.innerHTML,/alert\(1\)/);
   assert.equal(window.customCards[0].type,'cycle-tracker-card');
+  // Partner view is granted to exactly one account and contains no journal.
+  card.hass=hass('alice');await new Promise(resolve=>setImmediate(resolve));
+  card.tab='settings';card.render();
+  assert.match(card.shadowRoot.innerHTML,/Udostępnij prognozę innemu użytkownikowi HA/);
+  assert.match(card.shadowRoot.innerHTML,/name="recipient"/);
+  await submit('share-form',{recipient:'bob'});
+  assert.deepEqual(grants.alice,['bob']);
+  card.hass=hass('bob','en');await new Promise(resolve=>setImmediate(resolve));
+  assert.match(card.shadowRoot.innerHTML,/Shared forecasts/);
+  assert.match(card.shadowRoot.innerHTML,/alice/);
+  assert.match(card.shadowRoot.innerHTML,/<strong>16 days<\/strong>/);
+  assert.doesNotMatch(card.shadowRoot.innerHTML,/Fictional/);
+  card.setConfig({type:'custom:cycle-tracker-card',view:'shared'});
+  assert.match(card.shadowRoot.innerHTML,/<h1>Period forecast<\/h1>/);
+  assert.match(card.shadowRoot.innerHTML,/<strong>16 days<\/strong>/);
+  assert.doesNotMatch(card.shadowRoot.innerHTML,/data-action="add-period"|data-action="journal"|data-tab="history"|data-action="share-copy"|Your HA account ID|Read only|<h3>alice<\/h3>/);
+  card.setConfig({type:'custom:cycle-tracker-card',view:'shared',title:'Partner <cycle>'});
+  assert.match(card.shadowRoot.innerHTML,/<h1>Partner &lt;cycle&gt;<\/h1>/);
+  const toggleShareSettings=()=>card.click({target:{closest:selector=>selector==='button[data-action]'?({dataset:{action:'share-settings'}}):null}});
+  toggleShareSettings();
+  assert.match(card.shadowRoot.innerHTML,/aria-expanded="true"/);
+  assert.match(card.shadowRoot.innerHTML,/Your HA account ID: <span class="code">bob<\/span>/);
+  assert.match(card.shadowRoot.innerHTML,/data-action="share-copy"/);
+  toggleShareSettings();
+  assert.doesNotMatch(card.shadowRoot.innerHTML,/data-action="share-copy"|Your HA account ID/);
+  card.state.shared_forecasts.push({name:'second',next_period:'2027-01-02',days_until_period:11});
+  card.render();
+  assert.match(card.shadowRoot.innerHTML,/<h3>alice<\/h3>/);
+  assert.match(card.shadowRoot.innerHTML,/<h3>second<\/h3>/);
+  toggleShareSettings();
+  card.hass=hass('charlie','en');await new Promise(resolve=>setImmediate(resolve));
+  assert.doesNotMatch(card.shadowRoot.innerHTML,/data-action="share-copy"|Your HA account ID|<h3>alice<\/h3>/);
+  assert.match(card.shadowRoot.innerHTML,/No forecasts shared with this account/);
+  assert.doesNotMatch(card.shadowRoot.innerHTML,/<strong>16 days<\/strong>/);
+  card.setConfig({type:'custom:cycle-tracker-card'});
+  card.hass=hass('alice');await new Promise(resolve=>setImmediate(resolve));
+  await card.changeSharing('bob',false);
+  card.hass=hass('bob','en');await new Promise(resolve=>setImmediate(resolve));
+  assert.doesNotMatch(card.shadowRoot.innerHTML,/<strong>16 days<\/strong>/);
   console.log('Frontend smoke passed: countdown and delay, render, escaping, WebSocket save, optional weight, kg/lb and °C/°F conversion, hidden-value preservation, account switch, EN/PL.');
 })().catch(err=>{console.error(err);process.exitCode=1;});

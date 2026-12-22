@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.0 — private forecast sharing
+- Share the estimated period date and countdown (or delay) with selected HA accounts; revoke access at any time.
+- Add a compact read-only partner card with an optional custom title; copy the recipient account ID from the settings gear.
+- Keep journal, history, weight, symptoms and settings private. No new public entities or automation events.
+- Grants persist locally outside exported profiles and are cleared on import, erase, removal of all periods and legacy card saves.
+- Verified account isolation, grant and revocation in real HA and automated tests; add EN/PL screenshots and documentation.
+
 ## 1.0.0 — first stable release
 - First stable release of the local cycle calendar and journal, supporting Polish and English, kg/lb and °C/°F, optional fertility estimates and automation sharing.
 - Real HA acceptance checks: separate profiles, restart persistence, JSON export/import, mobile and desktop, light/dark themes and English/Polish.

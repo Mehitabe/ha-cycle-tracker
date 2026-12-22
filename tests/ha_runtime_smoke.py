@@ -40,7 +40,7 @@ async def run():
                 use_x_frame_options=True,
             )
             assert await integration.async_setup(hass, {})
-            assert {"cycle_tracker/get", "cycle_tracker/save"} <= set(hass.data["websocket_api"])
+            assert {"cycle_tracker/get", "cycle_tracker/save", "cycle_tracker/share"} <= set(hass.data["websocket_api"])
             assert any(r.resource.canonical == integration.CARD_URL for r in hass.http.app.router.routes())
 
             # The entry shell only collects cleanup callbacks. The scheduler,
@@ -53,6 +53,7 @@ async def run():
             runtime = hass.data[integration.DOMAIN]
             alice = await hass.auth.async_create_user("Fictional A")
             bob = await hass.auth.async_create_user("Fictional B")
+            charlie = await hass.auth.async_create_user("Fictional C")
 
             today = dt_util.now().date()
             profile = integration.empty_profile()
@@ -73,6 +74,22 @@ async def run():
             assert loaded.snapshot(bob.id)["profile"]["logs"] == {}
             assert (Path(directory) / ".storage" / integration.STORAGE_KEY).is_file()
             print("Real HA auth, disk storage, registration, and profile isolation passed.", flush=True)
+
+            assert (await runtime.view(bob.id))["shared_forecasts"] == []
+            assert (await runtime.view(charlie.id))["shared_forecasts"] == []
+            await runtime.share(alice.id, bob.id, True)
+            expected = [{"name": "Fictional A", "next_period": (today + timedelta(days=16)).isoformat(),
+                         "days_until_period": 16}]
+            received = await runtime.view(bob.id)
+            assert received["shared_forecasts"] == expected
+            assert received["profile"]["periods"] == [] and received["profile"]["logs"] == {}
+            assert (await runtime.view(charlie.id))["shared_forecasts"] == []
+            loaded = integration.ProfileStore(hass)
+            await loaded.load()
+            assert (await loaded.view(bob.id))["shared_forecasts"] == expected
+            await runtime.share(alice.id, bob.id, False)
+            assert (await runtime.view(bob.id))["shared_forecasts"] == []
+            print("Real HA account grant, minimal forecast, third-account isolation, disk persistence and revocation passed.", flush=True)
 
             @callback
             def record_event(event):
