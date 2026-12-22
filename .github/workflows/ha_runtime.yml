@@ -1,0 +1,25 @@
+name: Home Assistant runtime compatibility
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'custom_components/cycle_tracker/**'
+      - 'tests/ha_runtime_smoke.py'
+      - '.github/workflows/ha_runtime.yml'
+  pull_request:
+    paths:
+      - 'custom_components/cycle_tracker/**'
+      - 'tests/ha_runtime_smoke.py'
+      - '.github/workflows/ha_runtime.yml'
+permissions:
+  contents: read
+jobs:
+  minimum-ha:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test declared minimum version in an official Home Assistant image
+        run: |
+          HA_VERSION="$(python3 -c 'import json; print(json.load(open("hacs.json"))["homeassistant"])')"
+          docker run --rm --entrypoint python3 -e PYTHONPATH=/repo -v "${GITHUB_WORKSPACE}:/repo:ro" -w /repo "ghcr.io/home-assistant/home-assistant:${HA_VERSION}" tests/ha_runtime_smoke.py

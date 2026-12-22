@@ -1,0 +1,111 @@
+"""Run against the official HA 2025.7.0 container, not the unit-test stubs.
+
+Exercises actual HA auth, storage, HTTP/WS registration, event bus and daily
+timer registration. Invokes the timer callback directly rather than waiting
+until midnight. No live HA or real user data is accessed.
+"""
+import asyncio
+from copy import deepcopy
+from datetime import timedelta
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
+from unittest.mock import patch
+
+from homeassistant.auth import auth_manager_from_config
+from homeassistant.components.http import HomeAssistantHTTP
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.util import dt as dt_util
+
+from custom_components import cycle_tracker as integration
+
+
+async def run():
+    with TemporaryDirectory() as directory:
+        hass = HomeAssistant(directory)
+        hass.auth = await auth_manager_from_config(hass, [], [])
+        unload = []
+        events = []
+        listener = None
+        try:
+            # Register the actual static file and websocket commands with HA.
+            hass.http = HomeAssistantHTTP(
+                hass, ssl_certificate=None, ssl_peer_certificate=None,
+                ssl_key=None, server_host=["127.0.0.1"], server_port=0,
+                trusted_proxies=[], ssl_profile="modern",
+            )
+            await hass.http.async_initialize(
+                cors_origins=[], use_x_forwarded_for=False,
+                login_threshold=-1, is_ban_enabled=False,
+                use_x_frame_options=True,
+            )
+            assert await integration.async_setup(hass, {})
+            assert {"cycle_tracker/get", "cycle_tracker/save"} <= set(hass.data["websocket_api"])
+            assert any(r.resource.canonical == integration.CARD_URL for r in hass.http.app.router.routes())
+
+            # The entry shell only collects cleanup callbacks. The scheduler,
+            # ProfileStore, actual disk storage, event bus and auth are real HA.
+            entry = SimpleNamespace(async_on_unload=unload.append)
+            with patch.object(integration, "async_track_time_change", wraps=integration.async_track_time_change) as timer:
+                assert await integration.async_setup_entry(hass, entry)
+                timer.assert_called_once()
+                assert timer.call_args.kwargs == {"hour": 0, "minute": 1, "second": 0}
+            runtime = hass.data[integration.DOMAIN]
+            alice = await hass.auth.async_create_user("Fictional A")
+            bob = await hass.auth.async_create_user("Fictional B")
+
+            today = dt_util.now().date()
+            profile = integration.empty_profile()
+            profile["periods"] = [{
+                "start": (today - timedelta(days=12)).isoformat(),
+                "end": (today - timedelta(days=8)).isoformat(),
+            }]
+            day = today.isoformat()
+            profile["logs"][day] = {"weight_kg": 64.25, "temperature": 36.5}
+            profile["settings"].update(show_weight=True, weight_unit="lb", temperature_unit="f")
+            saved = await runtime.replace(alice.id, 0, profile)
+            assert not runtime.snapshot(bob.id)["profile"]["periods"]
+            assert runtime.snapshot(bob.id)["profile"]["logs"] == {}
+            # Read back from HA Store on disk using a new runtime.
+            loaded = integration.ProfileStore(hass)
+            await loaded.load()
+            assert loaded.snapshot(alice.id)["profile"] == saved["profile"]
+            assert loaded.snapshot(bob.id)["profile"]["logs"] == {}
+            assert (Path(directory) / ".storage" / integration.STORAGE_KEY).is_file()
+            print("Real HA auth, disk storage, registration, and profile isolation passed.", flush=True)
+
+            @callback
+            def record_event(event):
+                events.append(dict(event.data))
+
+            listener = hass.bus.async_listen(integration.EVENT_UPDATE, record_event)
+            # Call the same coroutine used by the registered daily timer.
+            await runtime.publish()
+            await hass.async_block_till_done()
+            assert not events
+
+            sharing = deepcopy(saved["profile"])
+            sharing["settings"]["automations"] = True
+            shared = await runtime.replace(alice.id, saved["revision"], sharing)
+            await runtime.publish()
+            await hass.async_block_till_done()
+            assert events == [{"profile_id": shared["automation_id"], "days_until_period": 16}], events
+
+            sharing["settings"]["automations"] = False
+            await runtime.replace(alice.id, shared["revision"], sharing)
+            events.clear()
+            await runtime.publish()
+            await hass.async_block_till_done()
+            assert not events
+            print("Real HA event delivery, payload, opt-in and opt-out passed.", flush=True)
+        finally:
+            if listener is not None:
+                listener()
+            for cancel in reversed(unload):
+                cancel()
+            await integration.async_unload_entry(hass, None)
+            await hass.async_stop(force=True)
+
+
+if __name__ == "__main__":
+    asyncio.run(run())
