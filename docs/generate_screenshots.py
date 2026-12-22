@@ -4,7 +4,6 @@ Install playwright and pillow, then run: python docs/generate_screenshots.py
 Use CHROMIUM_PATH to select a system Chromium/Chrome. Otherwise uses Playwright Chromium.
 The images represent the card in a simulated HA theme, not a live HA profile.
 """
-import base64
 import importlib.util
 import io
 import os
@@ -69,12 +68,6 @@ with sync_playwright() as pw:
             target = out / f"{name}-{lang}.webp"
             Image.open(io.BytesIO(png)).save(target, "WEBP", quality=94, method=6)
             print(f"Captured {target.name}, {target.stat().st_size} bytes", flush=True)
-            if os.getenv("EXPORT_BASE64") and (lang == "en" or name == "settings"):
-                print(f"SCREENSHOT_BEGIN {target.name}", flush=True)
-                encoded = base64.b64encode(target.read_bytes()).decode("ascii")
-                for i in range(0, len(encoded), 1200):
-                    print("SCREENSHOT_DATA " + encoded[i:i+1200], flush=True)
-                print("SCREENSHOT_END", flush=True)
         capture("calendar", card)
         card.locator('[data-tab="history"]').click()
         card.locator(".chart time").first.wait_for()

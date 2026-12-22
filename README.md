@@ -8,11 +8,11 @@ A local, private-by-default menstrual cycle calendar and journal. Built for the 
 
 ## Screenshots
 
-A preview of the actual dashboard card with fictional sample data in a dark Home Assistant theme. Click a screenshot to enlarge it.
+A preview of the actual dashboard card with fictional sample data in a dark Home Assistant theme. The English example uses US pounds (lb); the Polish example uses kilograms (kg). Click a screenshot to enlarge it.
 
-| Calendar | Cycle history | Daily journal |
-| :---: | :---: | :---: |
-| [![Cycle calendar](docs/screenshots/calendar-en.webp)](docs/screenshots/calendar-en.webp) | [![Cycle history and length chart](docs/screenshots/history-en.webp)](docs/screenshots/history-en.webp) | [![Daily symptom journal](docs/screenshots/journal-en.webp)](docs/screenshots/journal-en.webp) |
+| Calendar | Cycle history | Daily journal (lb) | Settings |
+| :---: | :---: | :---: | :---: |
+| [![Cycle calendar](docs/screenshots/calendar-en.webp)](docs/screenshots/calendar-en.webp) | [![Cycle history and length chart](docs/screenshots/history-en.webp)](docs/screenshots/history-en.webp) | [![Daily symptom journal](docs/screenshots/journal-en.webp)](docs/screenshots/journal-en.webp) | [![Weight unit settings](docs/screenshots/settings-en.webp)](docs/screenshots/settings-en.webp) |
 
 ## Features
 
