@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.3 — weight units
+- Add a per-account kg/lb preference in Settings (kg by default).
+- Convert journal input and history display consistently; retain canonical kilograms in storage and exports.
+- Preserve exact saved measurements when changing units or editing other journal fields.
+
 ## 0.1.2 — optional weight journal
 - Add an optional body weight field in kilograms, hidden by default and controlled per account in Settings.
 - Show recorded weight in the selected-day summary and journal history when enabled; preserve measurements when hidden.

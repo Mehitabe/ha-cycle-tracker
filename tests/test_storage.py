@@ -91,12 +91,15 @@ class StorageTests(unittest.IsolatedAsyncioTestCase):
     async def test_weight_migration_scoping_and_persistence(self):
         legacy=integration.empty_profile()
         del legacy["settings"]["show_weight"]
+        del legacy["settings"]["weight_unit"]
         legacy["logs"]["2026-12-20"]={"flow":"none","mood":"none","pain":0,"symptoms":[],"note":"","temperature":None}
         FakeStore.data={"records":{"a":{"profile":legacy,"revision":0,"automation_id":"legacy"}}}
         await self.runtime.load()
         current=self.runtime.snapshot("a")["profile"]
         self.assertFalse(current["settings"]["show_weight"])
         self.assertIsNone(current["logs"]["2026-12-20"]["weight_kg"])
+        self.assertEqual(current["settings"]["weight_unit"],"kg")
+        current["settings"]["weight_unit"]="lb"
         current["settings"]["show_weight"]=True
         current["logs"]["2026-12-20"]["weight_kg"]=64.12
         await self.runtime.replace("a",0,current)
@@ -105,6 +108,8 @@ class StorageTests(unittest.IsolatedAsyncioTestCase):
         new=integration.ProfileStore(self.hass)
         await new.load()
         self.assertFalse(new.snapshot("a")["profile"]["settings"]["show_weight"])
+        self.assertEqual(new.snapshot("a")["profile"]["settings"]["weight_unit"],"lb")
+        self.assertEqual(new.snapshot("b")["profile"]["settings"]["weight_unit"],"kg")
         self.assertEqual(new.snapshot("a")["profile"]["logs"]["2026-12-20"]["weight_kg"],64.12)
         self.assertEqual(new.snapshot("b")["profile"]["logs"],{})
 

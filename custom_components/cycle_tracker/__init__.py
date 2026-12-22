@@ -38,6 +38,7 @@ class ProfileStore:
         profile = deepcopy(record["profile"]) if record else empty_profile()
         # Add optional fields to older stored profiles without rewriting storage.
         profile["settings"].setdefault("show_weight", False)
+        profile["settings"].setdefault("weight_unit", "kg")
         for log in profile["logs"].values():
             log.setdefault("weight_kg", None)
         return {"profile": profile, "revision": record["revision"] if record else 0,

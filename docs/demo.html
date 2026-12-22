@@ -15,7 +15,7 @@
 <script>
   const profile={periods:[{start:'2026-10-15',end:'2026-10-19'},{start:'2026-11-12',end:'2026-11-16'},{start:'2026-12-10',end:'2026-12-14'}],
     logs:{'2026-12-22':{flow:'none',mood:'good',pain:1,temperature:null,weight_kg:64.25,symptoms:['fatigue'],note:'Przykład fikcyjnego wpisu'}},
-    settings:{cycle_length:28,period_length:5,show_fertility:true,show_weight:true,automations:false}};
+    settings:{cycle_length:28,period_length:5,show_fertility:true,show_weight:true,weight_unit:"kg",automations:false}};
   let state={profile,revision:0,automation_id:'demo-profile'};
   function snapshot(){const has=state.profile.periods.length>0,show=has&&state.profile.settings.show_fertility;
     return structuredClone({...state,summary:{today:'2026-12-22',cycle_day:has?13:null,cycle_length:28,period_length:5,sample_count:has?2:0,

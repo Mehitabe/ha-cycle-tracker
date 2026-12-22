@@ -120,22 +120,37 @@ class CalendarTests(unittest.TestCase):
         p["settings"]["show_weight"] = True
         p["logs"]["2026-12-20"] = {"weight_kg": 63.456}
         clean = m.validate_profile(p, TODAY)
-        self.assertEqual(clean["logs"]["2026-12-20"]["weight_kg"], 63.46)
+        self.assertEqual(clean["logs"]["2026-12-20"]["weight_kg"], 63.456)
         self.assertTrue(clean["settings"]["show_weight"])
         self.assertEqual(m.summarize(clean, TODAY), before)
         clean["settings"]["show_weight"] = False
         hidden = m.validate_profile(clean, TODAY)
-        self.assertEqual(hidden["logs"]["2026-12-20"]["weight_kg"], 63.46)
+        self.assertEqual(hidden["logs"]["2026-12-20"]["weight_kg"], 63.456)
         hidden["logs"]["2026-12-20"]["weight_kg"] = None
         self.assertIsNone(m.validate_profile(hidden, TODAY)["logs"]["2026-12-20"]["weight_kg"])
 
     def test_legacy_profile_defaults_to_hidden_weight(self):
         p = m.empty_profile()
+        del p["settings"]["weight_unit"]
         del p["settings"]["show_weight"]
         p["logs"]["2026-12-20"] = {"pain": 1}
         clean = m.validate_profile(p, TODAY)
         self.assertFalse(clean["settings"]["show_weight"])
+        self.assertEqual(clean["settings"]["weight_unit"], "kg")
         self.assertIsNone(clean["logs"]["2026-12-20"]["weight_kg"])
+
+    def test_weight_unit_and_canonical_precision(self):
+        p = self.profile(weight_unit="lb")
+        p["logs"]["2026-12-20"] = {"weight_kg": 141.23 * 0.45359237}
+        clean = m.validate_profile(p, TODAY)
+        self.assertEqual(clean["settings"]["weight_unit"], "lb")
+        measurement = clean["logs"]["2026-12-20"]["weight_kg"]
+        self.assertAlmostEqual(measurement / 0.45359237, 141.23, places=2)
+        clean["settings"]["weight_unit"] = "kg"
+        self.assertEqual(m.validate_profile(clean, TODAY)["logs"]["2026-12-20"]["weight_kg"], measurement)
+        for value in (None, True, 1, [], {}, "lbs", "stone"):
+            with self.subTest(value=value), self.assertRaises(m.InvalidProfile):
+                self.profile(weight_unit=value)
 
     def test_invalid_weight(self):
         for value in (0, -1, 1000.01, True, "65", [], float("nan"), float("inf")):

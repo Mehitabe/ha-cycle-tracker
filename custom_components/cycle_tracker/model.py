@@ -10,7 +10,7 @@ MAX_LOGS = 10000
 FLOWS = {"none", "spotting", "light", "medium", "heavy"}
 MOODS = {"none", "good", "calm", "low", "irritable", "anxious"}
 SYMPTOMS = {"cramps", "headache", "bloating", "fatigue", "acne", "breast_tenderness", "backache", "nausea"}
-SETTINGS = {"cycle_length": 28, "period_length": 5, "show_fertility": False, "show_weight": False, "automations": False}
+SETTINGS = {"cycle_length": 28, "period_length": 5, "show_fertility": False, "show_weight": False, "weight_unit": "kg", "automations": False}
 
 
 class InvalidProfile(ValueError):
@@ -87,7 +87,8 @@ def validate_profile(raw, today: date) -> dict:
         if weight_kg is not None:
             if type(weight_kg) not in (int, float) or not 0.1 <= weight_kg <= 1000:
                 raise InvalidProfile("invalid_log")
-            weight_kg = round(weight_kg, 2)
+            # Keep enough canonical precision to round-trip hundredths of a pound.
+            weight_kg = round(weight_kg, 5)
         clean["logs"][when.isoformat()] = {"flow": flow, "mood": mood,
             "symptoms": sorted(set(symptoms)), "pain": pain, "note": note, "temperature": temperature, "weight_kg": weight_kg}
     clean["settings"]["cycle_length"] = integer(settings.get("cycle_length", 28), 15, 120)
@@ -97,6 +98,10 @@ def validate_profile(raw, today: date) -> dict:
         if type(value) is not bool:
             raise InvalidProfile("invalid_settings")
         clean["settings"][key] = value
+    unit = settings.get("weight_unit", "kg")
+    if not isinstance(unit, str) or unit not in ("kg", "lb"):
+        raise InvalidProfile("invalid_settings")
+    clean["settings"]["weight_unit"] = unit
     return clean
 
 

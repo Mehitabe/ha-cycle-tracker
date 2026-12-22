@@ -42,7 +42,7 @@ with sync_playwright() as pw:
     page.screenshot(path=str(root/"docs/preview-pl.png"), full_page=True)
     # Test journal update and escaped content.
     page.get_by_role("button", name="Otwórz dziennik").click()
-    assert page.locator('input[name=weight_kg]').count() == 0
+    assert page.locator('input[name=weight]').count() == 0
     page.locator("textarea[name=note]").fill("<img src=x onerror=alert(1)>")
     page.locator("input[name=pain]").fill("4")
     page.get_by_role("button",name="Zapisz",exact=True).click()
@@ -58,17 +58,46 @@ with sync_playwright() as pw:
     page.wait_for_function("window.records.a.profile.settings.show_weight === true")
     page.get_by_role("button", name="Kalendarz", exact=True).click()
     page.get_by_role("button", name="Otwórz dziennik").click()
-    page.locator("input[name=weight_kg]").fill("64.25")
+    page.locator("input[name=weight]").fill("64.25")
     page.get_by_role("button", name="Zapisz", exact=True).click()
     page.wait_for_function("window.records.a.profile.logs['2026-12-22'].weight_kg === 64.25")
     page.get_by_text("Waga: 64,25 kg", exact=False).wait_for()
+    # Change display units, preserve an exact saved kg value, and save a new lb value.
+    page.get_by_role("button", name="Ustawienia", exact=True).click()
+    page.locator("select[name=weight_unit]").select_option("lb")
+    page.get_by_role("button", name="Zapisz ustawienia").click()
+    page.wait_for_function("window.records.a.profile.settings.weight_unit === 'lb'")
+    page.get_by_role("button", name="Historia", exact=True).click()
+    page.get_by_text("Waga: 141,65 lb", exact=False).wait_for()
+    page.get_by_role("button", name="Kalendarz", exact=True).click()
+    page.get_by_role("button", name="Otwórz dziennik").click()
+    assert page.locator("input[name=weight]").input_value() == "141.65"
+    page.locator("input[name=pain]").fill("2")
+    page.get_by_role("button", name="Zapisz", exact=True).click()
+    page.wait_for_function("window.records.a.profile.logs['2026-12-22'].pain === 2")
+    assert page.evaluate("window.records.a.profile.logs['2026-12-22'].weight_kg") == 64.25
+    page.get_by_role("button", name="Otwórz dziennik").click()
+    page.locator("input[name=weight]").fill("145.25")
+    page.get_by_role("button", name="Zapisz", exact=True).click()
+    page.wait_for_function("Math.abs(window.records.a.profile.logs['2026-12-22'].weight_kg - 145.25 * 0.45359237) < 0.00001")
+    page.get_by_text("Waga: 145,25 lb", exact=False).wait_for()
+    page.get_by_role("button", name="Ustawienia", exact=True).click()
+    page.locator("select[name=weight_unit]").select_option("kg")
+    page.get_by_role("button", name="Zapisz ustawienia").click()
+    page.wait_for_function("window.records.a.profile.settings.weight_unit === 'kg'")
+    page.get_by_role("button", name="Kalendarz", exact=True).click()
+    page.get_by_role("button", name="Otwórz dziennik").click()
+    assert page.locator("input[name=weight]").input_value() == "65.88"
+    page.locator("input[name=weight]").fill("64.25")
+    page.get_by_role("button", name="Zapisz", exact=True).click()
+    page.wait_for_function("window.records.a.profile.logs['2026-12-22'].weight_kg === 64.25")
     page.get_by_role("button", name="Ustawienia", exact=True).click()
     page.locator("input[name=show_weight]").uncheck()
     page.get_by_role("button", name="Zapisz ustawienia").click()
     page.wait_for_function("window.records.a.profile.settings.show_weight === false")
     page.get_by_role("button", name="Kalendarz", exact=True).click()
     page.get_by_role("button", name="Otwórz dziennik").click()
-    assert page.locator("input[name=weight_kg]").count() == 0
+    assert page.locator("input[name=weight]").count() == 0
     assert page.get_by_text("Waga: 64,25 kg", exact=False).count() == 0
     page.locator("input[name=pain]").fill("3")
     page.get_by_role("button", name="Zapisz", exact=True).click()
@@ -80,8 +109,8 @@ with sync_playwright() as pw:
     page.wait_for_function("window.records.a.profile.settings.show_weight === true")
     page.get_by_role("button", name="Kalendarz", exact=True).click()
     page.get_by_role("button", name="Otwórz dziennik").click()
-    assert page.locator("input[name=weight_kg]").input_value() == "64.25"
-    page.locator("input[name=weight_kg]").fill("")
+    assert page.locator("input[name=weight]").input_value() == "64.25"
+    page.locator("input[name=weight]").fill("")
     page.get_by_role("button", name="Zapisz", exact=True).click()
     page.wait_for_function("window.records.a.profile.logs['2026-12-22'].weight_kg === null")
     # Month navigation, add a period, edit and delete.
@@ -109,5 +138,5 @@ with sync_playwright() as pw:
     page.get_by_text("Zapisz miesiączkę, aby śledzić cykl",exact=True).first.wait_for()
     assert page.evaluate("Object.keys(window.records.b.profile.logs).length") == 0
     assert errors == [], errors
-    print("Browser smoke: calendar, journal, optional weight, period add/delete, settings, export, account switch passed.")
+    print("Browser smoke: calendar, journal, optional weight, kg/lb conversion, period add/delete, settings, export, account switch passed.")
     browser.close()
