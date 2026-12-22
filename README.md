@@ -1,0 +1,104 @@
+# Cycle Tracker for Home Assistant
+
+A local, private-by-default menstrual cycle calendar and journal. Built for the Home Assistant community, maintained by [Mehitabe](https://github.com/Mehitabe).
+
+**Version 0.1.0 — early preview.** The calculations have unit tests; the integration still needs installation and acceptance testing on a real Home Assistant instance before public catalog submission.
+
+[Polska instrukcja 🇵🇱](docs/README_PL.md) · [Publication checklist](docs/PUBLISH_PL.md) · [Security and privacy](SECURITY.md)
+
+## Features
+
+- Monthly calendar, recorded periods, countdown, cycle day, period history, recent cycle-length chart.
+- Click a day to log flow, mood, pain, symptoms, temperature and notes.
+- Add/edit/delete period ranges and ongoing periods; edit/delete daily logs.
+- Optional calendar-based fertility estimate. Estimates are not medical advice, ovulation confirmation or contraception.
+- Separate local profiles per authenticated HA user; Polish and English card content; adapts to HA light/dark theme.
+- JSON export, import and profile reset.
+- Opt-in automation event at 00:01 in Home Assistant's local time zone.
+- No external dependencies beyond Home Assistant, no cloud services, no telemetry.
+
+## Install
+
+Minimum target version: Home Assistant 2025.7.0 (not yet verified on a live installation). Home Assistant 2026.11+ uses Marketplace rather than the older HACS front end.
+
+### Manual testing (recommended for this preview)
+
+1. Copy the full `custom_components/cycle_tracker/` directory into Home Assistant's configuration directory (typically `/config/custom_components/cycle_tracker/`).
+2. Restart Home Assistant.
+3. Go to Settings → Devices & services → Add integration → search for **Cycle Tracker** and complete setup.
+4. Go to Settings → Dashboards → menu (⋮) → Resources (**advanced mode** may need enabling in your HA profile). Add resource URL `/cycle_tracker/card.js?v=0.1.0`, type **JavaScript module**. For YAML-managed resources use the snippet below.
+5. Edit a dashboard → Add card → Manual, and enter:
+
+```yaml
+type: custom:cycle-tracker-card
+```
+
+For YAML-managed dashboard resources:
+
+```yaml
+lovelace:
+  resources:
+    - url: /cycle_tracker/card.js?v=0.1.0
+      type: module
+```
+
+Restart/reload as appropriate; clear the browser cache or update the URL version query after an upgrade.
+
+### HACS / Marketplace (once published)
+
+Once the repository is public on GitHub, add `https://github.com/Mehitabe/ha-cycle-tracker` as a custom repository, category **Integration**, then download/install it, restart HA and follow steps 3–5 above. Catalog inclusion is a separate review process; until then the custom repository link works subject to validation.
+
+## Using the card
+
+1. Tap **Log period** and supply the first and last day (inclusive), or mark it ongoing. To end an ongoing period tap the recorded day and choose End period, or edit the last day manually.
+2. Tap any day up to today to open its journal. Dates and temperatures are stored as entered.
+3. The History tab lets you correct or remove recorded periods and reopen recent journal entries. Any earlier journal is accessible via the calendar.
+4. Set an initial cycle/period length under Settings; once history exists, estimates use the median of up to six recent start-to-start intervals and closed period durations, respectively.
+5. Enable the optional fertile window only if desired. It is hidden before two intervals are available, after a missed estimated period date, when the recent range varies by seven or more days, or for median cycle lengths outside 21–35 days. Ovulation is estimated as 14 days before the predicted period. The narrow displayed window is only a visualization of that estimate, not the full possible fertility interval. Temperature and symptoms do not affect predictions.
+
+Missing logged periods or irregular cycles can skew all calculations. A missed prediction does not roll forward to an invented cycle. The app does not diagnose any condition. [NHS background on cycle timing](https://www.nhs.uk/conditions/periods/fertility-in-the-menstrual-cycle/).
+
+## Privacy and automations
+
+The profile is tied to the **signed-in Home Assistant account**. The server derives the user ID from the authenticated WebSocket: the caller cannot supply a different user ID. No public entities, external requests or automation events are emitted by default. Storage in `.storage/cycle_tracker.profiles` is local and private-permissions, not application-encrypted; server administrators, backups and shared logins can still expose the data. Use a personal HA account. JSON exports contain intimate data: keep them private.
+
+For optional HA automation, enable sharing in Settings. Copy the displayed profile ID. At **00:01** HA local time the integration emits a `cycle_tracker_update` event (if HA is running). The event contains only `profile_id` and `days_until_period`; it can nevertheless reveal sensitive information and may be logged. Example automation:
+
+```yaml
+alias: Cycle reminder (private phone)
+triggers:
+  - trigger: event
+    event_type: cycle_tracker_update
+    event_data:
+      profile_id: REPLACE_WITH_YOUR_PROFILE_ID
+      days_until_period: 2
+actions:
+  - action: notify.mobile_app_your_phone
+    data:
+      title: "Reminder"
+      message: "Check your personal calendar."
+mode: single
+```
+
+Replace the ID and notify action with yours. Turn sharing off at any time. Previously delivered notifications and recorded events are not automatically deleted. No countdown entities are created, deliberately.
+
+See [SECURITY.md](SECURITY.md) for removal and reporting. Removing the integration retains profiles so reinstalling does not cause data loss. For permanent erasure, use **Erase profile** in the card first; backups may still hold data.
+
+## Development
+
+```sh
+python -m unittest discover -s tests -v
+python -m compileall -q custom_components
+node --check custom_components/cycle_tracker/frontend/cycle-tracker-card.js
+node tests/frontend_smoke.cjs
+```
+
+Optional browser smoke test with Playwright and Chromium: `python tests/browser_smoke.py`. It uses fictional dates and a mocked backend, not a live Home Assistant instance. The local browser preview is `docs/demo.html`; open it with the repository directory intact. The demo uses only fictitious data in memory and resets on reload.
+
+Before publishing, validate GitHub Actions (hassfest + HACS) and perform the real-HA acceptance test in [docs/PUBLISH_PL.md](docs/PUBLISH_PL.md).
+
+Contributions are welcome; never attach actual health records or private HA logs to issues.
+
+## License
+
+MIT. This independent project is not affiliated with Samsung, Home Assistant or Natural Cycles.
