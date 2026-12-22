@@ -37,6 +37,15 @@ const hass=(id,language='pl')=>({user:{id},language,callWS:async msg=>{
   assert.match(card.shadowRoot.innerHTML,/&lt;img src=x onerror=alert\(1\)&gt;/);
   assert.doesNotMatch(card.shadowRoot.innerHTML,/<img src=x/);
   card.editor=null;card.tab='history';card.render();assert.match(card.shadowRoot.innerHTML,/Zapisane miesiączki · 1/);
+  // Completed cycles only: omit the oldest interval and the current cycle.
+  card.state.profile.periods=Array.from({length:8},(_,i)=>({start:'2025-'+String(i+1).padStart(2,'0')+'-01',end:'2025-'+String(i+1).padStart(2,'0')+'-05'}));
+  Object.assign(card.state.summary,{intervals:[28,31,30,31,30,31],cycle_range:[28,31]});
+  card.render();
+  assert.match(card.shadowRoot.innerHTML,/Początek cyklu/);
+  assert.match(card.shadowRoot.innerHTML,/<time datetime="2025-02-01" title="1 lut 2025">01\.02<\/time>/);
+  assert.match(card.shadowRoot.innerHTML,/<time datetime="2025-07-01"/);
+  assert.doesNotMatch(card.shadowRoot.innerHTML,/<time datetime="2025-0[18]-01"/);
+  assert.equal((card.shadowRoot.innerHTML.match(/<time datetime=/g)||[]).length,6);
   card.tab='settings';card.render();assert.match(card.shadowRoot.innerHTML,/Eksport JSON/);
   card.hass=hass('bob','en');await new Promise(resolve=>setImmediate(resolve));
   assert.equal(card.state.profile.periods.length,0);assert.match(card.shadowRoot.innerHTML,/Log a period to see your cycle/);

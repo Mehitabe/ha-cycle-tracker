@@ -46,6 +46,22 @@ class CalendarTests(unittest.TestCase):
         self.assertEqual(s["fertile_end"], "2026-12-25")
         self.assertEqual(s["sample_count"], 2)
 
+    def test_half_day_cycle_median_rounds_up(self):
+        p = self.profile([
+            {"start":"2026-09-01","end":"2026-09-04"},
+            {"start":"2026-09-25","end":"2026-09-29"},
+            {"start":"2026-10-16","end":"2026-10-20"}])
+        s = m.summarize(p, date(2026, 10, 25))
+        self.assertEqual(s["intervals"], [24, 21])
+        self.assertEqual(s["cycle_length"], 23)
+        self.assertEqual(s["next_period"], "2026-11-08")
+
+    def test_half_day_period_median_rounds_up(self):
+        p = self.profile([
+            {"start":"2026-09-01","end":"2026-09-04"},
+            {"start":"2026-09-25","end":"2026-09-29"}])
+        self.assertEqual(m.summarize(p, TODAY)["period_length"], 5)
+
     def test_incomplete_period_not_counted_as_duration(self):
         p = self.profile([{"start":"2026-12-20","end":None}])
         self.assertEqual(m.summarize(p, TODAY)["status"], "period")

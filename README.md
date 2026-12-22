@@ -2,7 +2,7 @@
 
 A local, private-by-default menstrual cycle calendar and journal. Built for the Home Assistant community, maintained by [Mehitabe](https://github.com/Mehitabe).
 
-**Version 0.1.0 — early preview.** The calculations have unit tests; the integration still needs installation and acceptance testing on a real Home Assistant instance before public catalog submission.
+**Version 0.1.1 — early preview.** The calculations have unit tests; initial installation and calendar/history rendering have been checked on a real Home Assistant instance. Full acceptance testing is still needed before public catalog submission.
 
 [Polska instrukcja 🇵🇱](docs/README_PL.md) · [Publication checklist](docs/PUBLISH_PL.md) · [Security and privacy](SECURITY.md)
 
@@ -26,7 +26,7 @@ Minimum target version: Home Assistant 2025.7.0 (not yet verified on a live inst
 1. Copy the full `custom_components/cycle_tracker/` directory into Home Assistant's configuration directory (typically `/config/custom_components/cycle_tracker/`).
 2. Restart Home Assistant.
 3. Go to Settings → Devices & services → Add integration → search for **Cycle Tracker** and complete setup.
-4. Go to Settings → Dashboards → menu (⋮) → Resources (**advanced mode** may need enabling in your HA profile). Add resource URL `/cycle_tracker/card.js?v=0.1.0`, type **JavaScript module**. For YAML-managed resources use the snippet below.
+4. Go to Settings → Dashboards → menu (⋮) → Resources (**advanced mode** may need enabling in your HA profile). Add resource URL `/cycle_tracker/card.js?v=0.1.1`, type **JavaScript module**. For YAML-managed resources use the snippet below.
 5. Edit a dashboard → Add card → Manual, and enter:
 
 ```yaml
@@ -38,7 +38,7 @@ For YAML-managed dashboard resources:
 ```yaml
 lovelace:
   resources:
-    - url: /cycle_tracker/card.js?v=0.1.0
+    - url: /cycle_tracker/card.js?v=0.1.1
       type: module
 ```
 

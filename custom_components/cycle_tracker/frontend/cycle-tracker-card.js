@@ -28,7 +28,7 @@
     overlapping_periods:'Periods cannot overlap. End an ongoing period before logging another.', invalid_period:'Check start and end dates (not in the future).',
     invalid_date:'Enter a valid date.', invalid_settings:'Check the numeric settings.', invalid_log:'Check the journal fields.',
     copied:'Saved', import_error:'Invalid Cycle Tracker export file.', periods:'Recorded periods', journal_days:'Journal days', no_end:'Ongoing',
-    range:'Recent cycle range', history_stats:'Cycle history', interval:'Cycle length', refresh:'Refresh', private_off:'Private by default', sharing:'Automation sharing on',
+    range:'Recent cycle range', history_stats:'Cycle history', interval:'Cycle length', cycle_start:'Cycle start', refresh:'Refresh', private_off:'Private by default', sharing:'Automation sharing on',
     day_details:'Day details', previous:'Previous month', next_month:'Next month', period_on_day:'Period on this day', no_period_on_day:'No recorded period',
     open_journal:'Open journal', close:'Close', empty_note:'How are you feeling?', edit:'Edit', date:'Date', days_short:'d',
     ago:'days past estimate', confirm_automation:'Share cycle countdown with Home Assistant? Other HA users and automations may see it.',
@@ -62,7 +62,7 @@
     overlapping_periods:'Miesiączki nie mogą się nakładać. Zakończ trwającą przed zapisaniem kolejnej.', invalid_period:'Sprawdź daty początku i końca (nie mogą być w przyszłości).',
     invalid_date:'Wpisz prawidłową datę.', invalid_settings:'Sprawdź ustawienia liczbowe.', invalid_log:'Sprawdź pola dziennika.',
     copied:'Zapisano', import_error:'Nieprawidłowy plik eksportu Cycle Tracker.', periods:'Zapisane miesiączki', journal_days:'Dni z wpisami', no_end:'W trakcie',
-    range:'Ostatni zakres długości cyklu', history_stats:'Długości cykli', interval:'Długość cyklu', refresh:'Odśwież', private_off:'Domyślnie prywatnie', sharing:'Udostępnianie włączone',
+    range:'Ostatni zakres długości cyklu', history_stats:'Długości cykli', interval:'Długość cyklu', cycle_start:'Początek cyklu', refresh:'Odśwież', private_off:'Domyślnie prywatnie', sharing:'Udostępnianie włączone',
     day_details:'Szczegóły dnia', previous:'Poprzedni miesiąc', next_month:'Następny miesiąc', period_on_day:'Miesiączka tego dnia', no_period_on_day:'Brak zapisanej miesiączki',
     open_journal:'Otwórz dziennik', close:'Zamknij', empty_note:'Jak się czujesz?', edit:'Edytuj', date:'Data', days_short:'d',
     ago:'dni po terminie', confirm_automation:'Udostępnić odliczanie Home Assistantowi? Inni użytkownicy i automatyzacje HA mogą je zobaczyć.',
@@ -103,7 +103,7 @@ button,input,select,textarea{font:inherit;color:inherit}button{border:0;cursor:p
 .notice{color:var(--ct-muted);font-size:11px;line-height:1.5;padding:11px 0 0}.notice.error{color:var(--error-color,#b63d4d);font-size:13px;font-weight:600}.success{color:var(--ct-teal);font-size:12px;margin-top:8px}
 form{margin-top:12px}label.field{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:600;margin:9px 0}input:not([type=checkbox]),select,textarea{width:100%;min-width:0;background:var(--ha-card-background,var(--card-background-color,#fff));border:1px solid var(--ct-line);border-radius:9px;padding:9px;font-size:13px;color:var(--primary-text-color,#20252d);box-sizing:border-box}textarea{resize:vertical;min-height:68px}
 .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}.check{display:flex;align-items:flex-start;gap:8px;font-size:13px;line-height:1.45;margin:10px 0}.check input{accent-color:var(--ct-rose);margin:3px 0 0;flex-shrink:0}.chips{display:flex;flex-wrap:wrap;gap:6px;margin:7px 0}.chip{padding:7px 8px;border:1px solid var(--ct-line);border-radius:9px;font-size:11px;display:flex;gap:5px;align-items:center}.chip input{accent-color:var(--ct-rose);margin:0}
-.record{border-bottom:1px solid var(--ct-line);padding:11px 0;font-size:13px}.record:last-child{border-bottom:0}.record b{font-size:13px}.record small{display:block}.chart{display:flex;align-items:flex-end;gap:7px;min-height:90px;padding:12px 0}.chart div{flex:1;display:flex;flex-direction:column;align-items:center;min-width:0;gap:4px;font-size:10px;color:var(--ct-muted)}.chart i{width:100%;max-width:32px;background:var(--ct-rose-bg);border-radius:5px 5px 2px 2px;border-top:2px solid var(--ct-rose);display:block}
+.record{border-bottom:1px solid var(--ct-line);padding:11px 0;font-size:13px}.record:last-child{border-bottom:0}.record b{font-size:13px}.record small{display:block}.chart{display:flex;align-items:flex-end;gap:7px;min-height:90px;padding:12px 0;overflow-x:auto}.chart div{flex:1;display:flex;flex-direction:column;align-items:center;min-width:36px;gap:4px;font-size:10px;color:var(--ct-muted)}.chart time{white-space:nowrap;font-size:10px}.chart i{width:100%;max-width:32px;background:var(--ct-rose-bg);border-radius:5px 5px 2px 2px;border-top:2px solid var(--ct-rose);display:block}
 .code{overflow-wrap:anywhere;user-select:all;font-size:11px;color:var(--ct-muted)}.busy{padding:18px 0}.screen-reader{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
 @media(max-width:390px){.shell{padding:14px}.hero{grid-template-columns:89px 1fr;gap:11px;padding:12px}.ring{width:84px}.ring:before{inset:6px}.ring strong{font-size:27px}.hero-info strong{font-size:19px}.date{border-radius:8px}.date.today:after{border-radius:6px}.lock{display:none}.week,.dates{gap:3px}.tab{font-size:11px}.form-grid{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
@@ -296,7 +296,15 @@ form{margin-top:12px}label.field{display:flex;flex-direction:column;gap:5px;font
         const q=p.periods[i];html+='<div class="record"><div><b>'+esc(this.fmt(q.start))+'</b><small>'+esc(q.end?this.fmt(q.end):this.t('no_end'))+'</small></div><div class="actions">'+this.button(this.t('edit'),'edit-period','','data-index="'+i+'"')+this.button(this.t('remove'),'delete-period','danger','data-index="'+i+'"')+'</div></div>';
       }
       if(ints.length){
-        const max=Math.max(...ints,1);html+='<div class="section"><h2>'+esc(this.t('history_stats'))+'</h2><div class="chart" role="img" aria-label="'+esc(this.t('interval')+': '+ints.join(', '))+'">'+ints.map(n=>'<div><b>'+n+'</b><i style="height:'+Math.max(4,n/max*65)+'px"></i></div>').join('')+'</div><p class="muted">'+esc(this.t('range'))+': '+s.cycle_range.join('–')+' '+esc(this.t('days'))+'</p></div>';
+        // The last six completed start-to-start intervals match the last six earlier starts.
+        const starts=p.periods.map(q=>q.start).sort().slice(0,-1).slice(-ints.length);
+        const shortDate=new Intl.DateTimeFormat(this.locale,{day:'2-digit',month:'2-digit'});
+        const max=Math.max(...ints,1);
+        const caption=starts.map((day,i)=>this.fmt(day)+': '+ints[i]+' '+this.t('days')).join('; ');
+        html+='<div class="section"><h2>'+esc(this.t('history_stats'))+'</h2><div class="chart" role="img" aria-label="'+esc(this.t('interval')+': '+caption)+'">'+ints.map((n,i)=>{
+          const day=starts[i];
+          return '<div><b>'+n+'</b><i style="height:'+Math.max(4,n/max*65)+'px"></i><time datetime="'+esc(day)+'" title="'+esc(this.fmt(day))+'">'+esc(shortDate.format(localDate(day)))+'</time></div>';
+        }).join('')+'</div><p class="muted">'+esc(this.t('cycle_start'))+'</p><p class="muted">'+esc(this.t('range'))+': '+s.cycle_range.join('–')+' '+esc(this.t('days'))+'</p></div>';
       }
       return html+'<div class="section"><h2>'+esc(this.t('journal_days'))+' · '+Object.keys(p.logs).length+'</h2>'+Object.keys(p.logs).sort().reverse().slice(0,30).map(day=>'<div class="record"><div><b>'+esc(this.fmt(day))+'</b><small>'+esc(this.t('symptom_count'))+': '+p.logs[day].symptoms.length+'</small></div>'+this.button(this.t('edit'),'history-log','','data-day="'+day+'"')+'</div>').join('')+'</div>';
     }

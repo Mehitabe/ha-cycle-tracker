@@ -1,13 +1,13 @@
 # Cycle Tracker – instrukcja po polsku
 
-Cycle Tracker jest lokalnym kalendarzem cyklu w Home Assistant. Projekt opiekuje się nim [Mehitabe](https://github.com/Mehitabe). **Wersja 0.1.0 to wersja testowa**, przed weryfikacją na prawdziwym HA.
+Cycle Tracker jest lokalnym kalendarzem cyklu w Home Assistant. Projekt opiekuje się nim [Mehitabe](https://github.com/Mehitabe). **Wersja 0.1.1 to wersja testowa**, po pierwszym sprawdzeniu instalacji, kalendarza i historii na prawdziwym HA. Wciąż wymaga pełnych testów akceptacyjnych.
 
 ## Instalacja ręczna
 
 1. Rozpakuj archiwum. Skopiuj cały folder `custom_components/cycle_tracker` do folderu konfiguracji HA, zwykle `/config/custom_components/cycle_tracker`.
 2. Uruchom ponownie Home Assistant.
 3. Wejdź w Ustawienia → Urządzenia i usługi → Dodaj integrację → wybierz **Cycle Tracker**.
-4. W profilu użytkownika włącz tryb zaawansowany, jeśli nie widzisz zasobów pulpitów. Ustawienia → Pulpity → menu ⋮ → Zasoby → Dodaj zasób. URL: `/cycle_tracker/card.js?v=0.1.0`, typ moduł JavaScript.
+4. W profilu użytkownika włącz tryb zaawansowany, jeśli nie widzisz zasobów pulpitów. Ustawienia → Pulpity → menu ⋮ → Zasoby → Dodaj zasób. URL: `/cycle_tracker/card.js?v=0.1.1`, typ moduł JavaScript.
 5. Edytuj pulpit → Dodaj kartę → Ręcznie i wklej:
 
 ```yaml

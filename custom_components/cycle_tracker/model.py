@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from datetime import date, timedelta
+from math import floor
 from statistics import median
 
 MAX_PERIODS = 2000
@@ -105,8 +106,8 @@ def summarize(profile: dict, today: date) -> dict:
     intervals = [(b-a).days for a, b in zip(starts, starts[1:])][-6:]
     durations = [(parse_date(p["end"])-parse_date(p["start"])).days+1
                  for p in periods if p["end"] is not None][-6:]
-    cycle_length = max(1, round(median(intervals))) if intervals else settings["cycle_length"]
-    period_length = round(median(durations)) if durations else settings["period_length"]
+    cycle_length = max(1, floor(median(intervals) + 0.5)) if intervals else settings["cycle_length"]
+    period_length = floor(median(durations) + 0.5) if durations else settings["period_length"]
     spread = max(intervals)-min(intervals) if len(intervals) >= 2 else None
     result = {
         "today": today.isoformat(), "cycle_day": None, "cycle_length": cycle_length,
