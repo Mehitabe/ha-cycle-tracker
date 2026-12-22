@@ -4,6 +4,7 @@ Install playwright and pillow, then run: python docs/generate_screenshots.py
 Use CHROMIUM_PATH to select a system Chromium/Chrome. Otherwise uses Playwright Chromium.
 The images represent the card in a simulated HA theme, not a live HA profile.
 """
+import base64
 import importlib.util
 import io
 import os
@@ -27,8 +28,9 @@ profile["periods"] = [
     {"start": "2026-08-29", "end": "2026-09-02"},
 ]
 profile["settings"]["show_fertility"] = True
+profile["settings"]["show_weight"] = True
 profile["logs"][today.isoformat()] = {
-    "flow": "none", "mood": "good", "pain": 1, "temperature": 36.5,
+    "flow": "none", "mood": "good", "pain": 1, "temperature": 36.5, "weight_kg": 64.25,
     "symptoms": ["fatigue", "headache"], "note": "",
 }
 profile = model.validate_profile(profile, today)
@@ -66,6 +68,12 @@ with sync_playwright() as pw:
             target = out / f"{name}-{lang}.webp"
             Image.open(io.BytesIO(png)).save(target, "WEBP", quality=94, method=6)
             print(f"Captured {target.name}, {target.stat().st_size} bytes", flush=True)
+            if os.getenv("EXPORT_BASE64"):
+                print(f"SCREENSHOT_BEGIN {target.name}", flush=True)
+                encoded = base64.b64encode(target.read_bytes()).decode("ascii")
+                for i in range(0, len(encoded), 1200):
+                    print("SCREENSHOT_DATA " + encoded[i:i+1200], flush=True)
+                print("SCREENSHOT_END", flush=True)
         capture("calendar", card)
         card.locator('[data-tab="history"]').click()
         card.locator(".chart time").first.wait_for()

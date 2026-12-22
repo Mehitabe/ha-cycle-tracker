@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.2 — optional weight journal
+- Add an optional body weight field in kilograms, hidden by default and controlled per account in Settings.
+- Show recorded weight in the selected-day summary and journal history when enabled; preserve measurements when hidden.
+- Validate and store weight locally without using it for forecasts or automation events.
+- Support existing profiles and JSON exports; add regression tests.
+
 ## 0.1.1 — preview update
 - Round half-day medians up consistently for cycle and period lengths.
 - Label history chart bars with the start date of each completed cycle, in Polish and English.

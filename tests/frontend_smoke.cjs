@@ -10,6 +10,8 @@ class Shadow {
 }
 global.HTMLElement=class{attachShadow(){this.shadowRoot=new Shadow();}};
 global.window={};
+// Minimal FormData stub to exercise real submit handling without a browser.
+global.FormData=class{constructor(form){this.fields=form.fields;}get(k){return this.fields[k]??null;}has(k){return Object.hasOwn(this.fields,k);}getAll(k){return this.fields[k]??[];}};
 let Card;
 global.customElements={get:()=>Card,define:(_name,cls)=>{Card=cls;}};
 require('../custom_components/cycle_tracker/frontend/cycle-tracker-card.js');
@@ -36,6 +38,32 @@ const hass=(id,language='pl')=>({user:{id},language,callWS:async msg=>{
   card.editor={kind:'journal'};card.render();
   assert.match(card.shadowRoot.innerHTML,/&lt;img src=x onerror=alert\(1\)&gt;/);
   assert.doesNotMatch(card.shadowRoot.innerHTML,/<img src=x/);
+  assert.doesNotMatch(card.shadowRoot.innerHTML,/name="weight_kg"/);
+  const submit=async(id,fields)=>{card.submit({target:{id,fields},preventDefault(){}});await new Promise(resolve=>setImmediate(resolve));};
+  const settings={cycle_length:"28",period_length:"5"};
+  card.editor=null;card.tab='settings';card.render();
+  assert.match(card.shadowRoot.innerHTML,/name="show_weight" /);
+  await submit('settings-form',{...settings,show_weight:'on'});
+  assert.equal(records.alice.profile.settings.show_weight,true);
+  card.tab='calendar';card.editor={kind:'journal'};card.render();
+  assert.match(card.shadowRoot.innerHTML,/name="weight_kg"/);
+  const journal={flow:'none',mood:'good',pain:'1',temperature:'',note:'Fictional',symptom:[]};
+  await submit('journal-form',{...journal,weight_kg:'64.25'});
+  assert.equal(records.alice.profile.logs['2026-12-22'].weight_kg,64.25);
+  assert.match(card.shadowRoot.innerHTML,/Waga: 64,25 kg/);
+  card.tab='history';card.render();
+  assert.match(card.shadowRoot.innerHTML,/Waga: 64,25 kg/);
+  card.tab='settings';card.render();await submit('settings-form',settings);
+  assert.equal(records.alice.profile.settings.show_weight,false);
+  card.tab='calendar';card.editor={kind:'journal'};card.render();
+  assert.doesNotMatch(card.shadowRoot.innerHTML,/name="weight_kg"|64,25 kg/);
+  await submit('journal-form',{...journal,pain:'2'});
+  assert.equal(records.alice.profile.logs['2026-12-22'].weight_kg,64.25);
+  card.tab='settings';await submit('settings-form',{...settings,show_weight:'on'});
+  card.tab='calendar';card.editor={kind:'journal'};card.render();
+  assert.match(card.shadowRoot.innerHTML,/name="weight_kg"[^>]+value="64\.25"/);
+  await submit('journal-form',{...journal,weight_kg:''});
+  assert.equal(records.alice.profile.logs['2026-12-22'].weight_kg,null);
   card.editor=null;card.tab='history';card.render();assert.match(card.shadowRoot.innerHTML,/Zapisane miesiączki · 1/);
   // Completed cycles only: omit the oldest interval and the current cycle.
   card.state.profile.periods=Array.from({length:8},(_,i)=>({start:'2025-'+String(i+1).padStart(2,'0')+'-01',end:'2025-'+String(i+1).padStart(2,'0')+'-05'}));
@@ -51,5 +79,5 @@ const hass=(id,language='pl')=>({user:{id},language,callWS:async msg=>{
   assert.equal(card.state.profile.periods.length,0);assert.match(card.shadowRoot.innerHTML,/Log a period to see your cycle/);
   assert.doesNotMatch(card.shadowRoot.innerHTML,/alert\(1\)/);
   assert.equal(window.customCards[0].type,'cycle-tracker-card');
-  console.log('Frontend smoke passed: render, escaping, WebSocket save, account switch, EN/PL.');
+  console.log('Frontend smoke passed: render, escaping, WebSocket save, optional weight, hidden-value preservation, account switch, EN/PL.');
 })().catch(err=>{console.error(err);process.exitCode=1;});

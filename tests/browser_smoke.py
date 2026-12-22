@@ -10,7 +10,7 @@ root = Path(__file__).resolve().parents[1]
 js = root / "custom_components/cycle_tracker/frontend/cycle-tracker-card.js"
 
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH", "/usr/bin/chromium"), args=["--no-sandbox"])
+    browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH") or ("/usr/bin/chromium" if Path("/usr/bin/chromium").is_file() else None), args=["--no-sandbox"])
     page = browser.new_page(viewport={"width":420,"height":920}, device_scale_factor=1)
     errors = []
     page.on("pageerror", lambda exc: errors.append(str(exc)))
@@ -42,6 +42,7 @@ with sync_playwright() as pw:
     page.screenshot(path=str(root/"docs/preview-pl.png"), full_page=True)
     # Test journal update and escaped content.
     page.get_by_role("button", name="Otwórz dziennik").click()
+    assert page.locator('input[name=weight_kg]').count() == 0
     page.locator("textarea[name=note]").fill("<img src=x onerror=alert(1)>")
     page.locator("input[name=pain]").fill("4")
     page.get_by_role("button",name="Zapisz",exact=True).click()
@@ -50,6 +51,39 @@ with sync_playwright() as pw:
     page.get_by_role("button", name="Otwórz dziennik").click()
     assert page.locator("textarea[name=note]").input_value()=="<img src=x onerror=alert(1)>"
     page.get_by_role("button",name="Anuluj",exact=True).click()
+    # Optional weight: enable, save, hide, edit other fields, restore, clear.
+    page.get_by_role("button", name="Ustawienia", exact=True).click()
+    page.locator("input[name=show_weight]").check()
+    page.get_by_role("button", name="Zapisz ustawienia").click()
+    page.wait_for_function("window.records.a.profile.settings.show_weight === true")
+    page.get_by_role("button", name="Kalendarz", exact=True).click()
+    page.get_by_role("button", name="Otwórz dziennik").click()
+    page.locator("input[name=weight_kg]").fill("64.25")
+    page.get_by_role("button", name="Zapisz", exact=True).click()
+    page.wait_for_function("window.records.a.profile.logs['2026-12-22'].weight_kg === 64.25")
+    page.get_by_text("Waga: 64,25 kg", exact=False).wait_for()
+    page.get_by_role("button", name="Ustawienia", exact=True).click()
+    page.locator("input[name=show_weight]").uncheck()
+    page.get_by_role("button", name="Zapisz ustawienia").click()
+    page.wait_for_function("window.records.a.profile.settings.show_weight === false")
+    page.get_by_role("button", name="Kalendarz", exact=True).click()
+    page.get_by_role("button", name="Otwórz dziennik").click()
+    assert page.locator("input[name=weight_kg]").count() == 0
+    assert page.get_by_text("Waga: 64,25 kg", exact=False).count() == 0
+    page.locator("input[name=pain]").fill("3")
+    page.get_by_role("button", name="Zapisz", exact=True).click()
+    page.wait_for_function("window.records.a.profile.logs['2026-12-22'].pain === 3")
+    assert page.evaluate("window.records.a.profile.logs['2026-12-22'].weight_kg") == 64.25
+    page.get_by_role("button", name="Ustawienia", exact=True).click()
+    page.locator("input[name=show_weight]").check()
+    page.get_by_role("button", name="Zapisz ustawienia").click()
+    page.wait_for_function("window.records.a.profile.settings.show_weight === true")
+    page.get_by_role("button", name="Kalendarz", exact=True).click()
+    page.get_by_role("button", name="Otwórz dziennik").click()
+    assert page.locator("input[name=weight_kg]").input_value() == "64.25"
+    page.locator("input[name=weight_kg]").fill("")
+    page.get_by_role("button", name="Zapisz", exact=True).click()
+    page.wait_for_function("window.records.a.profile.logs['2026-12-22'].weight_kg === null")
     # Month navigation, add a period, edit and delete.
     page.get_by_role("button", name="Poprzedni miesiąc").click()
     page.get_by_role("heading",name="listopad 2026").wait_for()
@@ -75,5 +109,5 @@ with sync_playwright() as pw:
     page.get_by_text("Zapisz miesiączkę, aby śledzić cykl",exact=True).first.wait_for()
     assert page.evaluate("Object.keys(window.records.b.profile.logs).length") == 0
     assert errors == [], errors
-    print("Browser smoke: calendar, journal, period add/delete, settings, export, account switch passed.")
+    print("Browser smoke: calendar, journal, optional weight, period add/delete, settings, export, account switch passed.")
     browser.close()

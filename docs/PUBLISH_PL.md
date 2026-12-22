@@ -46,7 +46,7 @@ Alternatywnie GitHub Desktop: File → Add local repository, wybierz folder proj
 
 W zakładce Actions uruchomią się testy, walidacja HACS i hassfest. Pierwsze uruchomienie HACS może wykazać dodatkowe wymagania (np. metadane repo lub brand). Nie ignoruj błędów; popraw je przed wnioskiem do katalogu.
 
-Po udanej weryfikacji utwórz pełne GitHub Release, tag `v0.1.1`, tytuł "Cycle Tracker 0.1.1". Manifest ma odpowiadającą wersję 0.1.1. Jeżeli wciąż to wersja testowa, oznacz jako prerelease; do katalogu przygotuj następnie pełne stabilne wydanie po testach.
+Po udanej weryfikacji utwórz pełne GitHub Release, tag `v0.1.2`, tytuł "Cycle Tracker 0.1.2". Manifest ma odpowiadającą wersję 0.1.2. Jeżeli wciąż to wersja testowa, oznacz jako prerelease; do katalogu przygotuj następnie pełne stabilne wydanie po testach.
 
 ## 4. Dystrybucja
 

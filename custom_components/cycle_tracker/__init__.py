@@ -36,6 +36,10 @@ class ProfileStore:
     def snapshot(self, user_id):
         record = self.records.get(user_id)
         profile = deepcopy(record["profile"]) if record else empty_profile()
+        # Add optional fields to older stored profiles without rewriting storage.
+        profile["settings"].setdefault("show_weight", False)
+        for log in profile["logs"].values():
+            log.setdefault("weight_kg", None)
         return {"profile": profile, "revision": record["revision"] if record else 0,
                 "automation_id": record["automation_id"] if record else None,
                 "summary": summarize(profile, dt_util.now().date())}

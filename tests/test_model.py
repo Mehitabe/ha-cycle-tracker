@@ -23,6 +23,7 @@ class CalendarTests(unittest.TestCase):
         p = self.profile()
         self.assertFalse(p["settings"]["automations"])
         self.assertFalse(p["settings"]["show_fertility"])
+        self.assertFalse(p["settings"]["show_weight"])
         self.assertIsNone(m.summarize(p, TODAY)["next_period"])
 
     def test_one_period(self):
@@ -111,6 +112,40 @@ class CalendarTests(unittest.TestCase):
         self.assertEqual(l["symptoms"],["cramps"])
         self.assertEqual(l["temperature"],36.57)
         self.assertEqual(l["note"],"<test>")
+        self.assertIsNone(l["weight_kg"])
+
+    def test_weight_is_optional_and_independent_of_predictions(self):
+        p = self.profile([{"start":"2026-12-10","end":"2026-12-14"}])
+        before = m.summarize(p, TODAY)
+        p["settings"]["show_weight"] = True
+        p["logs"]["2026-12-20"] = {"weight_kg": 63.456}
+        clean = m.validate_profile(p, TODAY)
+        self.assertEqual(clean["logs"]["2026-12-20"]["weight_kg"], 63.46)
+        self.assertTrue(clean["settings"]["show_weight"])
+        self.assertEqual(m.summarize(clean, TODAY), before)
+        clean["settings"]["show_weight"] = False
+        hidden = m.validate_profile(clean, TODAY)
+        self.assertEqual(hidden["logs"]["2026-12-20"]["weight_kg"], 63.46)
+        hidden["logs"]["2026-12-20"]["weight_kg"] = None
+        self.assertIsNone(m.validate_profile(hidden, TODAY)["logs"]["2026-12-20"]["weight_kg"])
+
+    def test_legacy_profile_defaults_to_hidden_weight(self):
+        p = m.empty_profile()
+        del p["settings"]["show_weight"]
+        p["logs"]["2026-12-20"] = {"pain": 1}
+        clean = m.validate_profile(p, TODAY)
+        self.assertFalse(clean["settings"]["show_weight"])
+        self.assertIsNone(clean["logs"]["2026-12-20"]["weight_kg"])
+
+    def test_invalid_weight(self):
+        for value in (0, -1, 1000.01, True, "65", [], float("nan"), float("inf")):
+            with self.subTest(value=value), self.assertRaises(m.InvalidProfile):
+                p = m.empty_profile()
+                p["logs"]["2026-12-20"] = {"weight_kg": value}
+                m.validate_profile(p, TODAY)
+        for value in (0, 1, "true", None):
+            with self.subTest(value=value), self.assertRaises(m.InvalidProfile):
+                self.profile([], show_weight=value)
 
     def test_future_and_malformed_logs(self):
         for day,item in [("2026-12-23",{}),("2026-12-22",{"flow":[]}),

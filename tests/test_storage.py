@@ -88,6 +88,26 @@ class StorageTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(new.snapshot("a")["profile"],a.result["profile"])
         self.assertTrue(new.store.private)
 
+    async def test_weight_migration_scoping_and_persistence(self):
+        legacy=integration.empty_profile()
+        del legacy["settings"]["show_weight"]
+        legacy["logs"]["2026-12-20"]={"flow":"none","mood":"none","pain":0,"symptoms":[],"note":"","temperature":None}
+        FakeStore.data={"records":{"a":{"profile":legacy,"revision":0,"automation_id":"legacy"}}}
+        await self.runtime.load()
+        current=self.runtime.snapshot("a")["profile"]
+        self.assertFalse(current["settings"]["show_weight"])
+        self.assertIsNone(current["logs"]["2026-12-20"]["weight_kg"])
+        current["settings"]["show_weight"]=True
+        current["logs"]["2026-12-20"]["weight_kg"]=64.12
+        await self.runtime.replace("a",0,current)
+        current["settings"]["show_weight"]=False
+        await self.runtime.replace("a",1,current)
+        new=integration.ProfileStore(self.hass)
+        await new.load()
+        self.assertFalse(new.snapshot("a")["profile"]["settings"]["show_weight"])
+        self.assertEqual(new.snapshot("a")["profile"]["logs"]["2026-12-20"]["weight_kg"],64.12)
+        self.assertEqual(new.snapshot("b")["profile"]["logs"],{})
+
     async def test_conflict_and_parallel_users(self):
         p=integration.empty_profile()
         await asyncio.gather(self.runtime.replace("a",0,p),self.runtime.replace("b",0,p))
@@ -100,6 +120,8 @@ class StorageTests(unittest.IsolatedAsyncioTestCase):
         p=integration.empty_profile()
         await self.runtime.replace("a",0,p)
         p["settings"]["automations"]=True
+        p["settings"]["show_weight"]=True
+        p["logs"]["2026-12-20"]={"weight_kg": 64.12}
         p["periods"]=[{"start":"2026-12-10","end":"2026-12-14"}]
         await self.runtime.replace("b",0,p)
         await self.runtime.replace("deleted",0,p)
