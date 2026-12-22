@@ -23,7 +23,6 @@ jobs:
       - name: Render fictional demo
         env:
           SCREENSHOT_LANGUAGE: ${{ matrix.language }}
-          EXPORT_BASE64: "1"
         run: |
           export CHROMIUM_PATH="$(command -v google-chrome || command -v chromium || true)"
           if [ -z "$CHROMIUM_PATH" ]; then python -m playwright install --with-deps chromium; fi

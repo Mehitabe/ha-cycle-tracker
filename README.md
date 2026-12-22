@@ -6,6 +6,14 @@ A local, private-by-default menstrual cycle calendar and journal. Built for the 
 
 [Polska instrukcja 🇵🇱](docs/README_PL.md) · [Publication checklist](docs/PUBLISH_PL.md) · [Security and privacy](SECURITY.md)
 
+## Screenshots
+
+A preview of the actual dashboard card with fictional sample data in a dark Home Assistant theme. Click a screenshot to enlarge it.
+
+| Calendar | Cycle history | Daily journal |
+| :---: | :---: | :---: |
+| [![Cycle calendar](docs/screenshots/calendar-en.webp)](docs/screenshots/calendar-en.webp) | [![Cycle history and length chart](docs/screenshots/history-en.webp)](docs/screenshots/history-en.webp) | [![Daily symptom journal](docs/screenshots/journal-en.webp)](docs/screenshots/journal-en.webp) |
+
 ## Features
 
 - Monthly calendar, recorded periods, countdown, cycle day, period history, recent cycle-length chart.
@@ -94,6 +102,8 @@ node tests/frontend_smoke.cjs
 ```
 
 Optional browser smoke test with Playwright and Chromium: `python tests/browser_smoke.py`. It uses fictional dates and a mocked backend, not a live Home Assistant instance. The local browser preview is `docs/demo.html`; open it with the repository directory intact. The demo uses only fictitious data in memory and resets on reload.
+
+Regenerate the documentation screenshots with `python docs/generate_screenshots.py` (Playwright, Chromium and Pillow required), or use the Documentation screenshots workflow. All previews use fictional data.
 
 Before publishing, validate GitHub Actions (hassfest + HACS) and perform the real-HA acceptance test in [docs/PUBLISH_PL.md](docs/PUBLISH_PL.md).
 
