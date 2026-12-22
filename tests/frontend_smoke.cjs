@@ -1,0 +1,46 @@
+/* Dependency-free DOM-stub smoke test: no browser or Home Assistant required.
+ * Exercises rendering, WS calls and account changes, not actual DOM layout. */
+const assert=require('node:assert/strict');
+class Shadow {
+  addEventListener(){}
+  querySelectorAll(){return [];}
+  getElementById(){return {innerHTML:''};}
+  set innerHTML(html){this.html=html;}
+  get innerHTML(){return this.html||'';}
+}
+global.HTMLElement=class{attachShadow(){this.shadowRoot=new Shadow();}};
+global.window={};
+let Card;
+global.customElements={get:()=>Card,define:(_name,cls)=>{Card=cls;}};
+require('../custom_components/cycle_tracker/frontend/cycle-tracker-card.js');
+const empty=()=>({periods:[],logs:{},settings:{cycle_length:28,period_length:5,show_fertility:false,automations:false}});
+const records={alice:{profile:empty(),revision:0},bob:{profile:empty(),revision:0}};
+const summary=p=>({today:'2026-12-22',cycle_day:p.periods.length?13:null,cycle_length:28,period_length:5,days_until_period:p.periods.length?16:null,
+  sample_count:0,cycle_range:null,intervals:[],durations:[],irregular_estimate:false,next_period:p.periods.length?'2027-01-07':null,next_period_end:p.periods.length?'2027-01-11':null,
+  ovulation_estimate:null,fertile_start:null,fertile_end:null,status:p.periods.length?'tracking':'no_data'});
+const hass=(id,language='pl')=>({user:{id},language,callWS:async msg=>{
+  assert.equal(msg.user_id,undefined);
+  if(msg.type==='cycle_tracker/save'){
+    assert.equal(msg.revision,records[id].revision);records[id]={profile:structuredClone(msg.profile),revision:msg.revision+1};
+  }
+  return structuredClone({...records[id],summary:summary(records[id].profile),automation_id:'demo'});
+}});
+(async()=>{
+  const card=new Card();card.setConfig({type:'custom:cycle-tracker-card'});card.hass=hass('alice');
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.match(card.shadowRoot.innerHTML,/Zapisz miesiączkę/);
+  assert.match(card.shadowRoot.innerHTML,/2026-12-22/);
+  const p=structuredClone(card.state.profile);p.periods.push({start:'2026-12-10',end:'2026-12-14'});
+  p.logs['2026-12-22']={flow:'none',mood:'good',pain:1,temperature:null,symptoms:[],note:'<img src=x onerror=alert(1)>'};
+  await card.save(p);assert.equal(records.alice.profile.periods.length,1);
+  card.editor={kind:'journal'};card.render();
+  assert.match(card.shadowRoot.innerHTML,/&lt;img src=x onerror=alert\(1\)&gt;/);
+  assert.doesNotMatch(card.shadowRoot.innerHTML,/<img src=x/);
+  card.editor=null;card.tab='history';card.render();assert.match(card.shadowRoot.innerHTML,/Zapisane miesiączki · 1/);
+  card.tab='settings';card.render();assert.match(card.shadowRoot.innerHTML,/Eksport JSON/);
+  card.hass=hass('bob','en');await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(card.state.profile.periods.length,0);assert.match(card.shadowRoot.innerHTML,/Log a period to see your cycle/);
+  assert.doesNotMatch(card.shadowRoot.innerHTML,/alert\(1\)/);
+  assert.equal(window.customCards[0].type,'cycle-tracker-card');
+  console.log('Frontend smoke passed: render, escaping, WebSocket save, account switch, EN/PL.');
+})().catch(err=>{console.error(err);process.exitCode=1;});

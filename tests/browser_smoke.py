@@ -1,0 +1,79 @@
+"""Optional local browser smoke test with a mock WS backend; not a full HA test.
+Run with: python tests/browser_smoke.py
+Requires Playwright and Chromium (set CHROMIUM_PATH if necessary).
+"""
+import os
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+root = Path(__file__).resolve().parents[1]
+js = root / "custom_components/cycle_tracker/frontend/cycle-tracker-card.js"
+
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH", "/usr/bin/chromium"), args=["--no-sandbox"])
+    page = browser.new_page(viewport={"width":420,"height":920}, device_scale_factor=1)
+    errors = []
+    page.on("pageerror", lambda exc: errors.append(str(exc)))
+    page.on("dialog", lambda dialog: dialog.accept())
+    page.set_content("""<style>body{margin:0;padding:16px;background:#eff0f4;color:#252830;font-family:system-ui}ha-card{display:block;border-radius:16px;box-shadow:0 2px 9px #20252d19}cycle-tracker-card{max-width:480px;margin:auto}</style><cycle-tracker-card></cycle-tracker-card>""")
+    page.add_script_tag(path=str(js))
+    page.evaluate("""() => {
+      const el=document.querySelector('cycle-tracker-card');
+      const empty=()=>({periods:[],logs:{},settings:{cycle_length:28,period_length:5,automations:false,show_fertility:false}});
+      const p=empty();p.periods=[{start:'2026-10-15',end:'2026-10-19'},{start:'2026-11-12',end:'2026-11-16'},{start:'2026-12-10',end:'2026-12-14'}];
+      p.logs['2026-12-22']={flow:'none',mood:'good',pain:1,temperature:null,symptoms:['fatigue'],note:'Fictional demo'};
+      p.settings.show_fertility=true;
+      const records={a:{revision:1,profile:p},b:{revision:0,profile:empty()}};
+      function result(u){
+        const r=records[u], has=r.profile.periods.length>0;
+        return structuredClone({...r,automation_id:'fictional',summary:{today:'2026-12-22',cycle_day:has?13:null,cycle_length:28,period_length:5,
+         sample_count:has?2:0,cycle_range:has?[28,28]:null,intervals:has?[28,28]:[],durations:has?[5,5,5]:[],
+         irregular_estimate:false,next_period:has?'2027-01-07':null,next_period_end:has?'2027-01-11':null,
+         days_until_period:has?16:null,ovulation_estimate:has&&r.profile.settings.show_fertility?'2026-12-24':null,
+         fertile_start:has&&r.profile.settings.show_fertility?'2026-12-19':null,fertile_end:has&&r.profile.settings.show_fertility?'2026-12-25':null,status:has?'tracking':'no_data'}});
+      }
+      window.setUser=u=>{el.hass={language:'pl',user:{id:u},callWS:async msg=>{
+        if(msg.type==='cycle_tracker/save'){if(msg.revision!==records[u].revision)throw {code:'conflict'};records[u]={revision:records[u].revision+1,profile:structuredClone(msg.profile)};}
+        return result(u);
+      }}};
+      el.setConfig({type:'custom:cycle-tracker-card'});window.setUser('a');window.records=records;
+    }""")
+    page.get_by_text("Dzień cyklu", exact=True).wait_for()
+    page.screenshot(path=str(root/"docs/preview-pl.png"), full_page=True)
+    # Test journal update and escaped content.
+    page.get_by_role("button", name="Otwórz dziennik").click()
+    page.locator("textarea[name=note]").fill("<img src=x onerror=alert(1)>")
+    page.locator("input[name=pain]").fill("4")
+    page.get_by_role("button",name="Zapisz",exact=True).click()
+    page.wait_for_function("window.records.a.profile.logs['2026-12-22'].pain===4")
+    page.get_by_text("Zapisano",exact=True).wait_for()
+    page.get_by_role("button", name="Otwórz dziennik").click()
+    assert page.locator("textarea[name=note]").input_value()=="<img src=x onerror=alert(1)>"
+    page.get_by_role("button",name="Anuluj",exact=True).click()
+    # Month navigation, add a period, edit and delete.
+    page.get_by_role("button", name="Poprzedni miesiąc").click()
+    page.get_by_role("heading",name="listopad 2026").wait_for()
+    page.get_by_role("button",name="Dzisiaj").click()
+    page.get_by_role("button",name="Zapisz miesiączkę").click()
+    page.locator("input[name=start]").fill("2026-12-21")
+    page.locator("input[name=end]").fill("2026-12-22")
+    page.get_by_role("button",name="Zapisz",exact=True).click()
+    page.wait_for_function("window.records.a.profile.periods.length===4")
+    page.get_by_role("button",name="Historia",exact=True).click()
+    page.get_by_text("Zapisane miesiączki · 4").wait_for()
+    page.get_by_role("button",name="Usuń",exact=True).first.click()
+    page.wait_for_function("window.records.a.profile.periods.length===3")
+    # Settings opt-in, export, and account change.
+    page.get_by_role("button",name="Ustawienia",exact=True).click()
+    page.locator("input[name=automations]").check()
+    page.get_by_role("button",name="Zapisz ustawienia").click()
+    page.wait_for_function("window.records.a.profile.settings.automations===true")
+    with page.expect_download() as download:
+        page.get_by_role("button",name="Eksport JSON").click()
+    assert download.value.suggested_filename.startswith("cycle-tracker-private-")
+    page.evaluate("window.setUser('b')")
+    page.get_by_text("Zapisz miesiączkę, aby śledzić cykl",exact=True).first.wait_for()
+    assert page.evaluate("Object.keys(window.records.b.profile.logs).length") == 0
+    assert errors == [], errors
+    print("Browser smoke: calendar, journal, period add/delete, settings, export, account switch passed.")
+    browser.close()

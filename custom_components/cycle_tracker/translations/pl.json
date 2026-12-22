@@ -1,0 +1,13 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Śledzenie cyklu",
+        "description": "Skonfiguruj lokalny kalendarz cyklu. Każde konto Home Assistant ma własny profil. Po konfiguracji dodaj kartę Cycle Tracker do pulpitu."
+      }
+    },
+    "abort": {
+      "already_configured": "Cycle Tracker jest już skonfigurowany."
+    }
+  }
+}

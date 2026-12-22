@@ -1,0 +1,120 @@
+"""Integration logic smoke tests using HA API stubs, NOT a real HA runtime."""
+import asyncio
+from copy import deepcopy
+from datetime import datetime, timezone
+from importlib.util import spec_from_file_location, module_from_spec
+from pathlib import Path
+from types import ModuleType, SimpleNamespace
+import sys
+import unittest
+from unittest.mock import patch
+
+
+def _module(name, **attrs):
+    obj = ModuleType(name)
+    obj.__dict__.update(attrs)
+    return obj
+
+
+class FakeStore:
+    data = None
+    def __init__(self, *args, **kwargs):
+        self.private = kwargs.get("private")
+    async def async_load(self):
+        return deepcopy(type(self).data)
+    async def async_save(self, data):
+        await asyncio.sleep(0)
+        type(self).data = deepcopy(data)
+
+
+def identity_decorator(*args, **kwargs):
+    return lambda fn: fn
+
+
+ws = SimpleNamespace(websocket_command=identity_decorator, async_response=lambda f:f)
+vol = _module("voluptuous",Required=lambda k:k,All=lambda *x:x,Range=lambda **x:x)
+stubs={
+    "voluptuous":vol,
+    "homeassistant":_module("homeassistant"),
+    "homeassistant.components":_module("homeassistant.components",websocket_api=ws),
+    "homeassistant.components.http":_module("homeassistant.components.http",StaticPathConfig=object),
+    "homeassistant.config_entries":_module("homeassistant.config_entries",ConfigEntry=object),
+    "homeassistant.core":_module("homeassistant.core",HomeAssistant=object),
+    "homeassistant.helpers":_module("homeassistant.helpers"),
+    "homeassistant.helpers.event":_module("homeassistant.helpers.event",async_track_time_change=lambda *a,**k:None),
+    "homeassistant.helpers.storage":_module("homeassistant.helpers.storage",Store=FakeStore),
+    "homeassistant.util":_module("homeassistant.util",dt=SimpleNamespace(now=lambda:datetime(2026,12,22,tzinfo=timezone.utc))),
+}
+path=Path(__file__).parents[1]/"custom_components/cycle_tracker/__init__.py"
+with patch.dict(sys.modules,stubs):
+    spec=spec_from_file_location("_cycle_integration_test",path,submodule_search_locations=[str(path.parent)])
+    integration=module_from_spec(spec)
+    sys.modules[spec.name]=integration
+    spec.loader.exec_module(integration)
+
+
+class Connection:
+    def __init__(self, uid, active=True, system=False):
+        self.user=SimpleNamespace(id=uid,is_active=active,system_generated=system)
+        self.result=None
+        self.error=None
+    def send_result(self, mid, result):
+        self.result=result
+    def send_error(self, mid, code, message):
+        self.error=code
+
+
+class StorageTests(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        FakeStore.data=None
+        self.events=[]
+        async def auth(uid):
+            return SimpleNamespace(is_active=True,system_generated=False) if uid in ("a","b") else None
+        self.hass=SimpleNamespace(data={},bus=SimpleNamespace(async_fire=lambda t,p:self.events.append((t,p))),
+                                  auth=SimpleNamespace(async_get_user=auth))
+        self.runtime=integration.ProfileStore(self.hass)
+        self.hass.data[integration.DOMAIN]=self.runtime
+
+    async def test_account_scoping_and_persistence(self):
+        a,b=Connection("a"),Connection("b")
+        profile=integration.empty_profile()
+        profile["periods"]=[{"start":"2026-12-10","end":"2026-12-14"}]
+        await integration.ws_save(self.hass,a,{"id":1,"revision":0,"profile":profile,"user_id":"b"})
+        await integration.ws_get(self.hass,b,{"id":2,"user_id":"a"})
+        self.assertEqual(len(a.result["profile"]["periods"]),1)
+        self.assertEqual(b.result["profile"]["periods"],[])
+        new=integration.ProfileStore(self.hass)
+        await new.load()
+        self.assertEqual(new.snapshot("a")["profile"],a.result["profile"])
+        self.assertTrue(new.store.private)
+
+    async def test_conflict_and_parallel_users(self):
+        p=integration.empty_profile()
+        await asyncio.gather(self.runtime.replace("a",0,p),self.runtime.replace("b",0,p))
+        self.assertEqual(set(self.runtime.records),{"a","b"})
+        with self.assertRaises(integration.InvalidProfile):
+            await self.runtime.replace("a",0,p)
+        self.assertEqual(self.runtime.snapshot("a")["revision"],1)
+
+    async def test_events_opt_in_and_deactivated_account(self):
+        p=integration.empty_profile()
+        await self.runtime.replace("a",0,p)
+        p["settings"]["automations"]=True
+        p["periods"]=[{"start":"2026-12-10","end":"2026-12-14"}]
+        await self.runtime.replace("b",0,p)
+        await self.runtime.replace("deleted",0,p)
+        await self.runtime.publish()
+        self.assertEqual(len(self.events),1)
+        event,payload=self.events[0]
+        self.assertEqual(event,"cycle_tracker_update")
+        self.assertEqual(set(payload),{"profile_id","days_until_period"})
+        self.assertEqual(payload["days_until_period"],16)
+
+    async def test_inactive_and_system_users(self):
+        for connection in (Connection("a",active=False),Connection("b",system=True)):
+            await integration.ws_get(self.hass,connection,{"id":1})
+            self.assertEqual(connection.error,"unauthorized")
+
+
+if __name__=="__main__":
+    unittest.main()

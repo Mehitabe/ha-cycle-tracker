@@ -1,0 +1,43 @@
+# Cycle Tracker – instrukcja po polsku
+
+Cycle Tracker jest lokalnym kalendarzem cyklu w Home Assistant. Projekt opiekuje się nim [Mehitabe](https://github.com/Mehitabe). **Wersja 0.1.0 to wersja testowa**, przed weryfikacją na prawdziwym HA.
+
+## Instalacja ręczna
+
+1. Rozpakuj archiwum. Skopiuj cały folder `custom_components/cycle_tracker` do folderu konfiguracji HA, zwykle `/config/custom_components/cycle_tracker`.
+2. Uruchom ponownie Home Assistant.
+3. Wejdź w Ustawienia → Urządzenia i usługi → Dodaj integrację → wybierz **Cycle Tracker**.
+4. W profilu użytkownika włącz tryb zaawansowany, jeśli nie widzisz zasobów pulpitów. Ustawienia → Pulpity → menu ⋮ → Zasoby → Dodaj zasób. URL: `/cycle_tracker/card.js?v=0.1.0`, typ moduł JavaScript.
+5. Edytuj pulpit → Dodaj kartę → Ręcznie i wklej:
+
+```yaml
+type: custom:cycle-tracker-card
+```
+
+Możesz opcjonalnie nadać karcie tytuł przez `title: Mój cykl`. Jeżeli karta nie jest widoczna po aktualizacji, odśwież przeglądarkę lub zmień numer wersji w adresie zasobu.
+
+## Instalacja z HACS / Marketplace
+
+Po publikacji repozytorium dodaj adres `https://github.com/Mehitabe/ha-cycle-tracker` jako niestandardowe repozytorium kategorii **Integration**. Zainstaluj, uruchom HA ponownie i wykonaj kroki 3–5. W HA od wersji 2026.11 HACS jest zastąpiony wbudowanym Marketplace (Ustawienia). Dopóki repozytorium nie zostało opublikowane, ten adres jest planowanym adresem.
+
+## Obsługa
+
+- **Zapisz miesiączkę** — data pierwszego i ostatniego dnia krwawienia lub oznaczenie, że jeszcze trwa. Później zakończ albo ręcznie zmień datę końcową.
+- **Kalendarz** pokazuje zarejestrowane dni pełnym kolorem, prognozowane linią przerywaną, dziennik kropką. Kliknij dzień i otwórz dziennik.
+- **Dziennik** — krwawienie, nastrój, ból w skali 0–10, objawy, temperatura i notatka.
+- **Historia** — edycja i usuwanie okresów, wykres ostatnich długości cyklu, ostatnie wpisy dziennika.
+- **Ustawienia** — początkowa długość cyklu i miesiączki; opcjonalne dni płodne oraz automatyzacje, eksport/import JSON i wyczyszczenie profilu.
+- Prognozy obliczane są z mediany do sześciu ostatnich odstępów pomiędzy zapisanymi początkami i długości zamkniętych miesiączek. Bez historii używają ustawień początkowych.
+- Szacowane dni płodne i owulacja są domyślnie wyłączone. Wyświetlanie jest ograniczone, gdy zapisano mniej niż dwa odstępy, cykle różnią się o co najmniej 7 dni, prognozowany termin już minął lub mediana jest poza przedziałem 21–35 dni. To wyłącznie szacunki kalendarzowe, nie potwierdzenie owulacji ani metoda antykoncepcji. Temperatura jest zapisywana, ale nie jest używana do prognozowania. Brak miesiączki i inne niepokojące objawy wymagają niezależnej oceny, a nie interpretacji karty.
+
+## Prywatność
+
+Osobny profil dla każdego konta HA. Inne konta nie mogą pobrać go przez API integracji. Nie jest to szyfrowany sejf: administrator maszyny, kopie zapasowe i wspólne konto HA mogą ujawnić informacje. Nie włączaj udostępniania automatyzacjom, jeśli nie potrzebujesz tej funkcji.
+
+Opcjonalne zdarzenie `cycle_tracker_update` raz dziennie o 00:01, z anonimowym identyfikatorem profilu i liczbą dni do prognozowanej miesiączki. Jeśli HA jest wyłączony, zdarzenie tego dnia nie zostanie odtworzone. Przykład automatyzacji jest w głównym README.
+
+Eksport JSON zawiera prywatne informacje. Nigdy nie wrzucaj go do GitHub. Import zastępuje dane tylko bieżącego konta i wyłącza udostępnianie automatyzacjom. Usunięcie integracji nie usuwa automatycznie profili; użyj wyczyszczenia profilu przed deinstalacją. Kopie zapasowe mogą zachować wcześniejsze dane.
+
+## Wersja testowa
+
+Zgłaszaj problemy używając fikcyjnych dat i zanonimizowanych logów. Najpierw przetestuj na oddzielnym koncie HA i z przykładowymi danymi. Nie używaj jako jedynego miejsca przechowywania ważnych danych zdrowotnych.

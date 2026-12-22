@@ -1,0 +1,18 @@
+{
+  "domain": "cycle_tracker",
+  "name": "Cycle Tracker",
+  "codeowners": [
+    "@Mehitabe"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "http",
+    "websocket_api"
+  ],
+  "documentation": "https://github.com/Mehitabe/ha-cycle-tracker",
+  "integration_type": "service",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/Mehitabe/ha-cycle-tracker/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

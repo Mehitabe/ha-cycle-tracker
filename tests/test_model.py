@@ -1,0 +1,119 @@
+"""Pure calendar tests; fictional dates only."""
+import importlib.util
+import pathlib
+import unittest
+from datetime import date
+
+path = pathlib.Path(__file__).parents[1] / "custom_components/cycle_tracker/model.py"
+spec = importlib.util.spec_from_file_location("cycle_model", path)
+m = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(m)
+
+TODAY = date(2026, 12, 22)
+
+
+class CalendarTests(unittest.TestCase):
+    def profile(self, periods=(), **settings):
+        p = m.empty_profile()
+        p["periods"] = list(periods)
+        p["settings"].update(settings)
+        return m.validate_profile(p, TODAY)
+
+    def test_defaults_are_private(self):
+        p = self.profile()
+        self.assertFalse(p["settings"]["automations"])
+        self.assertFalse(p["settings"]["show_fertility"])
+        self.assertIsNone(m.summarize(p, TODAY)["next_period"])
+
+    def test_one_period(self):
+        p = self.profile([{"start":"2026-12-10","end":"2026-12-14"}])
+        s = m.summarize(p, TODAY)
+        self.assertEqual(s["cycle_day"], 13)
+        self.assertEqual(s["next_period"], "2027-01-07")
+        self.assertEqual(s["days_until_period"], 16)
+        self.assertEqual(s["period_length"], 5)
+        self.assertIsNone(s["fertile_start"])
+
+    def test_dates_sorted_median(self):
+        p = self.profile([
+            {"start":"2026-12-10","end":"2026-12-13"},
+            {"start":"2026-10-15","end":"2026-10-19"},
+            {"start":"2026-11-12","end":"2026-11-16"}], show_fertility=True)
+        s = m.summarize(p, TODAY)
+        self.assertEqual(s["intervals"], [28, 28])
+        self.assertEqual(s["ovulation_estimate"], "2026-12-24")
+        self.assertEqual(s["fertile_start"], "2026-12-19")
+        self.assertEqual(s["fertile_end"], "2026-12-25")
+        self.assertEqual(s["sample_count"], 2)
+
+    def test_incomplete_period_not_counted_as_duration(self):
+        p = self.profile([{"start":"2026-12-20","end":None}])
+        self.assertEqual(m.summarize(p, TODAY)["status"], "period")
+        self.assertEqual(m.summarize(p, TODAY)["durations"], [])
+
+    def test_overdue_never_rolls_forward(self):
+        p = self.profile([{"start":"2026-10-01","end":"2026-10-05"}], show_fertility=True)
+        s = m.summarize(p, TODAY)
+        self.assertEqual(s["next_period"], "2026-10-29")
+        self.assertEqual(s["status"], "overdue")
+        self.assertLess(s["days_until_period"], 0)
+        self.assertIsNone(s["ovulation_estimate"])
+
+    def test_variation_suppresses_fertile_window(self):
+        p = self.profile([{"start":"2026-10-01","end":"2026-10-05"},
+                          {"start":"2026-10-25","end":"2026-10-29"},
+                          {"start":"2026-12-01","end":"2026-12-05"}], show_fertility=True)
+        s = m.summarize(p, TODAY)
+        self.assertTrue(s["irregular_estimate"])
+        self.assertIsNone(s["fertile_start"])
+
+    def test_leap_year(self):
+        p = m.empty_profile()
+        p["periods"] = [{"start":"2024-02-29","end":"2024-03-04"}]
+        s=m.summarize(m.validate_profile(p, TODAY),date(2024,3,1))
+        self.assertEqual(s["cycle_day"],2)
+        self.assertEqual(s["period_length"],5)
+
+    def test_invalid_periods(self):
+        cases = [
+            [{"start":"2026-12-20","end":"2026-12-19"}],
+            [{"start":"2026-12-23","end":None}],
+            [{"start":"2026-12-20","end":"2026-12-23"}],
+            [{"start":"2026-12-01","end":"2026-12-10"},{"start":"2026-12-10","end":"2026-12-12"}],
+            [{"start":"2026-12-01","end":None},{"start":"2026-12-10","end":None}],
+            [{"start":"2026-02-30","end":None}],
+        ]
+        for periods in cases:
+            with self.subTest(periods=periods),self.assertRaises(m.InvalidProfile):
+                self.profile(periods)
+
+    def test_daily_log(self):
+        p = self.profile()
+        p["logs"]["2026-12-20"] = {"pain":5,"mood":"low","flow":"light",
+                                   "symptoms":["cramps","cramps"],"temperature":36.572,"note":"<test>"}
+        l=m.validate_profile(p,TODAY)["logs"]["2026-12-20"]
+        self.assertEqual(l["symptoms"],["cramps"])
+        self.assertEqual(l["temperature"],36.57)
+        self.assertEqual(l["note"],"<test>")
+
+    def test_future_and_malformed_logs(self):
+        for day,item in [("2026-12-23",{}),("2026-12-22",{"flow":[]}),
+                         ("2026-12-22",{"pain":11}),("2026-12-22",{"temperature":float("nan")}),
+                         ("2026-12-22",{"note":"x"*401}),("2026-12-22",{"symptoms":[{}]})]:
+            with self.subTest(day=day,item=item),self.assertRaises(m.InvalidProfile):
+                p=m.empty_profile()
+                p["logs"][day]=item
+                m.validate_profile(p,TODAY)
+
+    def test_invalid_settings(self):
+        for value in (0,121,True,"28"):
+            with self.assertRaises(m.InvalidProfile):
+                self.profile([],cycle_length=value)
+
+    def test_only_recent_intervals(self):
+        p=self.profile([{"start":f"2026-{month:02d}-01","end":f"2026-{month:02d}-05"} for month in range(1,13)])
+        self.assertEqual(m.summarize(p,TODAY)["sample_count"],6)
+
+
+if __name__=="__main__":
+    unittest.main()

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="pl">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cycle Tracker – demo</title>
+<style>
+  :root{color-scheme:light dark;--primary-text-color:#27242d;--secondary-text-color:#66616b;--card-background-color:#fff;--divider-color:#e4e0e6}
+  body{margin:0;padding:24px;background:#f3f1f5;color:var(--primary-text-color);font-family:system-ui,sans-serif}
+  main{max-width:480px;margin:auto}small{display:block;color:var(--secondary-text-color);margin:0 0 12px;line-height:1.55}
+  ha-card{display:block;border-radius:20px;box-shadow:0 4px 20px #27242d13}
+  @media(prefers-color-scheme:dark){:root{--primary-text-color:#f0eaf2;--secondary-text-color:#b8aebd;--card-background-color:#27242d;--divider-color:#514858}body{background:#1e1b21}}
+</style>
+<main><small><b>Podgląd demonstracyjny</b> • fikcyjne dane, zapisy tylko w pamięci, reset po odświeżeniu. Nie wpisuj własnych danych. Prognozy demonstracyjne nie są przeliczane po edycji.</small><cycle-tracker-card></cycle-tracker-card></main>
+<script src="../custom_components/cycle_tracker/frontend/cycle-tracker-card.js"></script>
+<script>
+  const profile={periods:[{start:'2026-10-15',end:'2026-10-19'},{start:'2026-11-12',end:'2026-11-16'},{start:'2026-12-10',end:'2026-12-14'}],
+    logs:{'2026-12-22':{flow:'none',mood:'good',pain:1,temperature:null,symptoms:['fatigue'],note:'Przykład fikcyjnego wpisu'}},
+    settings:{cycle_length:28,period_length:5,show_fertility:true,automations:false}};
+  let state={profile,revision:0,automation_id:'demo-profile'};
+  function snapshot(){const has=state.profile.periods.length>0,show=has&&state.profile.settings.show_fertility;
+    return structuredClone({...state,summary:{today:'2026-12-22',cycle_day:has?13:null,cycle_length:28,period_length:5,sample_count:has?2:0,
+    cycle_range:has?[28,28]:null,intervals:has?[28,28]:[],durations:has?[5,5,5]:[],irregular_estimate:false,next_period:has?'2027-01-07':null,
+    next_period_end:has?'2027-01-11':null,days_until_period:has?16:null,ovulation_estimate:show?'2026-12-24':null,fertile_start:show?'2026-12-19':null,
+    fertile_end:show?'2026-12-25':null,status:has?'tracking':'no_data'}});}
+  const card=document.querySelector('cycle-tracker-card');
+  card.setConfig({type:'custom:cycle-tracker-card'});
+  card.hass={language:'pl',user:{id:'demo'},callWS:async msg=>{if(msg.type==='cycle_tracker/save')state={...state,profile:structuredClone(msg.profile),revision:state.revision+1};return snapshot();}};
+</script>
+</html>
