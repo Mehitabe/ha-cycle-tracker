@@ -1,6 +1,9 @@
 {
   "domain": "cycle_tracker",
   "name": "Cycle Tracker",
+  "categories": [
+    "health_wellbeing"
+  ],
   "codeowners": [
     "@Mehitabe"
   ],
