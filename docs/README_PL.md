@@ -6,6 +6,10 @@ Cycle Tracker jest lokalnym kalendarzem cyklu w Home Assistant. Projekt opiekuje
 
 Podgląd rzeczywistej karty pulpitu na fikcyjnych danych, w ciemnym motywie Home Assistant. Kliknij zdjęcie, aby je powiększyć.
 
+**Nowość: kompaktowa karta dla partnera** — odliczanie i przewidywana data, własny tytuł oraz ikona ustawień.
+
+[![Udostępniona prognoza (fikcyjne dane)](screenshots/shared-pl.webp)](screenshots/shared-pl.webp)
+
 | Kalendarz | Historia cykli | Dziennik dnia (kg) | Ustawienia |
 | :---: | :---: | :---: | :---: |
 | [![Kalendarz cyklu](screenshots/calendar-pl.webp)](screenshots/calendar-pl.webp) | [![Historia i wykres długości cykli](screenshots/history-pl.webp)](screenshots/history-pl.webp) | [![Dziennik objawów](screenshots/journal-pl.webp)](screenshots/journal-pl.webp) | [![Ustawienia jednostki wagi](screenshots/settings-pl.webp)](screenshots/settings-pl.webp) |

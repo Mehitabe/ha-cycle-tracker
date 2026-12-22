@@ -12,6 +12,10 @@ A local, private-by-default menstrual cycle calendar and journal. Built for the 
 
 A preview of the actual dashboard card with fictional sample data in a dark Home Assistant theme. The English example uses US pounds (lb) and Fahrenheit (°F); the Polish example uses kilograms (kg) and Celsius (°C). Click a screenshot to enlarge it.
 
+**New: compact shared forecast card** — add a read-only countdown to a trusted person’s dashboard, with a custom title and a settings gear.
+
+[![Shared period forecast (fictional data)](docs/screenshots/shared-en.webp)](docs/screenshots/shared-en.webp)
+
 | Calendar | Cycle history | Daily journal (lb) | Settings |
 | :---: | :---: | :---: | :---: |
 | [![Cycle calendar](docs/screenshots/calendar-en.webp)](docs/screenshots/calendar-en.webp) | [![Cycle history and length chart](docs/screenshots/history-en.webp)](docs/screenshots/history-en.webp) | [![Daily symptom journal](docs/screenshots/journal-en.webp)](docs/screenshots/journal-en.webp) | [![Weight unit settings](docs/screenshots/settings-en.webp)](docs/screenshots/settings-en.webp) |
