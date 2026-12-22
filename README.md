@@ -101,4 +101,4 @@ Contributions are welcome; never attach actual health records or private HA logs
 
 ## License
 
-MIT. This independent project is not affiliated with Samsung, Home Assistant or Natural Cycles.
+MIT. This is an independent, community-developed project for Home Assistant.
