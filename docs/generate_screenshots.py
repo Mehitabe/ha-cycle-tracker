@@ -80,6 +80,27 @@ with sync_playwright() as pw:
         capture("journal", card.locator(".section:has(#journal-form)"))
         card.locator('[data-tab="settings"]').click()
         capture("settings", card.locator("#settings-form"))
+        # A separate, fictional recipient account receives only the forecast.
+        recipient_profile = model.empty_profile()
+        recipient_state = {
+            "profile": recipient_profile, "summary": model.summarize(recipient_profile, today),
+            "revision": 0, "automation_id": "demo-recipient", "share_recipients": [],
+            "shared_forecasts": [{
+                "name": "Fictional partner",
+                "next_period": state["summary"]["next_period"],
+                "days_until_period": state["summary"]["days_until_period"],
+            }],
+        }
+        page.evaluate("""({state,lang})=>{
+          const el=document.querySelector('cycle-tracker-card');
+          el.setConfig({type:'custom:cycle-tracker-card',view:'shared',
+                        title:lang==='pl'?'Cykl partnerki':"Partner’s cycle"});
+          el.hass={language:lang,user:{id:'demo-recipient'},callWS:async()=>structuredClone(state)};
+        }""", {"state": recipient_state, "lang": lang})
+        card.locator(".shared-forecast strong").wait_for()
+        assert card.locator("[data-action='share-copy']").count() == 0
+        capture("shared", card)
         assert not errors, errors
         page.close()
     browser.close()
+

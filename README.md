@@ -2,7 +2,7 @@
 
 A local, private-by-default menstrual cycle calendar and journal. Built for the Home Assistant community, maintained by [Mehitabe](https://github.com/Mehitabe).
 
-**Version 1.1.0-beta.2 — forecast sharing preview.** Test on separate HA accounts before adopting this preview. Stable release 1.0.0 remains available.
+**New in 1.1.0: share your period forecast with a partner or another trusted HA user.** You decide who can see your estimated date and countdown. Your journal and cycle history remain private.
 
 [![Add Cycle Tracker to Home Assistant](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Mehitabe&repository=ha-cycle-tracker&category=integration)
 
@@ -24,7 +24,7 @@ A preview of the actual dashboard card with fictional sample data in a dark Home
 - Optional calendar-based fertility estimate. Estimates are not medical advice, ovulation confirmation or contraception.
 - Separate local profiles per authenticated HA user; Polish and English card content; adapts to HA light/dark theme.
 - JSON export, import and profile reset.
-- Opt-in sharing of the estimated next period date and countdown with individually selected HA accounts.
+- Opt-in sharing of the estimated next period date and countdown with individually selected HA accounts, including a compact partner dashboard card with a customizable title and revocable access.
 - Opt-in automation event at 00:01 in Home Assistant's local time zone.
 - No external dependencies beyond Home Assistant, no cloud services, no telemetry.
 
@@ -37,7 +37,7 @@ Minimum supported version: Home Assistant 2025.7.0 (automated runtime smoke test
 1. Copy the full `custom_components/cycle_tracker/` directory into Home Assistant's configuration directory (typically `/config/custom_components/cycle_tracker/`).
 2. Restart Home Assistant.
 3. Go to Settings → Devices & services → Add integration → search for **Cycle Tracker** and complete setup.
-4. Go to Settings → Dashboards → menu (⋮) → Resources (**advanced mode** may need enabling in your HA profile). Add resource URL `/cycle_tracker/card.js?v=1.1.0-beta.2`, type **JavaScript module**. For YAML-managed resources use the snippet below.
+4. Go to Settings → Dashboards → menu (⋮) → Resources (**advanced mode** may need enabling in your HA profile). Add resource URL `/cycle_tracker/card.js?v=1.1.0`, type **JavaScript module**. For YAML-managed resources use the snippet below.
 5. Edit a dashboard → Add card → Manual, and enter:
 
 ```yaml
@@ -49,7 +49,7 @@ For YAML-managed dashboard resources:
 ```yaml
 lovelace:
   resources:
-    - url: /cycle_tracker/card.js?v=1.1.0-beta.2
+    - url: /cycle_tracker/card.js?v=1.1.0
       type: module
 ```
 
@@ -88,7 +88,7 @@ title: Partner’s cycle
 
 The optional `title` sets the card heading. In the compact view, open the settings gear to copy your account ID. Sender names are shown when more than one forecast is shared.
 
-Each grant is explicit and applies only to the selected authenticated HA account. The recipient sees the owner's HA display name and only the estimated next period date and number of days (or estimated delay). They cannot read the owner's calendar, journal, weight, symptoms, history, settings, or edit the owner's data. The feature does not create public entities or emit automation events. In Settings, **Revoke access** removes a grant on the server immediately; a viewing card removes it on refresh (up to approximately one minute while connected and not editing). A recipient could retain information previously seen. Importing JSON, erasing a profile, or removing all recorded periods revokes outgoing grants. Grants are stored outside the portable profile and are not exported. A save from an old cached frontend revokes grants for safety, so update the resource URL after upgrading. No HA accounts are listed globally by the integration.
+Each grant is explicit and applies only to the selected authenticated HA account. The recipient sees only the estimated next period date and number of days (or estimated delay), along with the owner’s HA display name where needed to distinguish forecasts. They cannot read the owner's calendar, journal, weight, symptoms, history, settings, or edit the owner's data. The feature does not create public entities or emit automation events. In Settings, **Revoke access** removes a grant on the server immediately; a viewing card removes it on refresh (up to approximately one minute while connected and not editing). A recipient could retain information previously seen. Importing JSON, erasing a profile, or removing all recorded periods revokes outgoing grants. Grants are stored outside the portable profile and are not exported. A save from an old cached frontend revokes grants for safety, so update the resource URL after upgrading. No HA accounts are listed globally by the integration.
 
 ### Automation events
 
