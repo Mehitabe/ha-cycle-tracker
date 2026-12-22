@@ -82,7 +82,7 @@ with sync_playwright() as pw:
         card.locator('[data-action="journal"]').click()
         form = card.locator("#journal-form")
         form.wait_for()
-        capture("journal", card.locator(".section").filter(has=form))
+        capture("journal", card.locator(".section:has(#journal-form)"))
         assert not errors, errors
         page.close()
     browser.close()
