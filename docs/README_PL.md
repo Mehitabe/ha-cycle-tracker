@@ -64,11 +64,19 @@ Pole `title` jest opcjonalne i zmienia nagłówek karty. Identyfikator konta zna
 
 Wybrane konto zobaczy przewidywaną datę i odliczanie (lub szacowane opóźnienie), a w razie potrzeby nazwę użytkownika HA, która identyfikuje prognozę. Nie zobaczy dziennika, kalendarza, historii, wagi, objawów ani ustawień. W każdej chwili kliknij **Cofnij dostęp** w ustawieniach; dostęp na serwerze zostanie cofnięty od razu, a karta odbiorcy po kolejnym odświeżeniu (około minuty przy aktywnym połączeniu i poza edycją). Odbiorca może zachować wcześniej zobaczone informacje. Import, wyczyszczenie profilu i usunięcie wszystkich miesiączek cofają udostępnianie; uprawnienia nie są eksportowane. Zapis ze starej, zapisanej w pamięci wersji karty również cofa udostępnianie dla bezpieczeństwa. Uaktualnij adres zasobu po aktualizacji.
 
+### Opcjonalna encja odliczania (1.2.0 beta)
+
+W karcie **Mój cykl → Ustawienia** zaznacz **Utwórz encję odliczania do miesiączki w HA**, potwierdź ostrzeżenie i zapisz. Przejdź do **Ustawienia → Urządzenia i usługi → Encje** i wyszukaj nazwę widoczną w karcie, np. `Cycle Tracker days until period abc12345`. Po odświeżeniu karty zobaczysz również identyfikator encji. Możesz zmienić jej nazwę w HA.
+
+Sensor przekazuje liczbę dni do przewidywanej miesiączki (0 w przewidywanym dniu, wartość ujemna przy szacowanym opóźnieniu). Przy braku prognozy lub trwającej zapisanej miesiączce po terminie prognozy wartość jest nieznana. Aktualizuje się po zapisie profilu i co minutę, także przy zmianie daty. W automatyzacji można użyć wyzwalacza stanu encji z wartością docelową `2`, aby przypomnieć o prognozowanej miesiączce dwa dni wcześniej.
+
+**Prywatność:** encja jest domyślnie wyłączona również dla dotychczasowych profili. Inni użytkownicy HA, automatyzacje, historia, logi i kopie zapasowe mogą mieć dostęp do tych danych. Publikowana jest tylko liczba dni, bez dziennika i nazwy konta. Każdy profil otrzymuje własny identyfikator. Wyłączenie usuwa bieżącą wartość (encja może pozostać niedostępna), ale nie usuwa zapisanej wcześniej historii ani kopii. Import, wyczyszczenie profilu i zapis ze starej karty wyłączają sensor. Udostępnianie partnerowi i zdarzenia są niezależne.
+
 ### Automatyzacje
 
 Opcjonalne zdarzenie `cycle_tracker_update` raz dziennie o 00:01, z anonimowym identyfikatorem profilu i liczbą dni do prognozowanej miesiączki. Jeśli HA jest wyłączony, zdarzenie tego dnia nie zostanie odtworzone. Przykład automatyzacji jest w głównym README.
 
-Eksport JSON zawiera prywatne informacje. Nigdy nie wrzucaj go do GitHub. Import zastępuje dane tylko bieżącego konta i wyłącza udostępnianie automatyzacjom oraz innym kontom. Usunięcie integracji nie usuwa automatycznie profili; użyj wyczyszczenia profilu przed deinstalacją. Kopie zapasowe mogą zachować wcześniejsze dane.
+Eksport JSON zawiera prywatne informacje. Nigdy nie wrzucaj go do GitHub. Import zastępuje dane tylko bieżącego konta i wyłącza encję odliczania oraz udostępnianie automatyzacjom i innym kontom. Usunięcie integracji nie usuwa automatycznie profili; użyj wyczyszczenia profilu przed deinstalacją. Kopie zapasowe mogą zachować wcześniejsze dane.
 
 ## Wsparcie i rozwój
 

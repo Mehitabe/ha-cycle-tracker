@@ -16,7 +16,7 @@ Local storage is private but is not encrypted by the integration. Administrators
 server access and backups can read it. Never use a shared HA login for sensitive profiles.
 Use HTTPS for remote access. No external API or telemetry is used. Automation events are
 explicitly opt-in, contain a random profile identifier and estimated countdown, and may
-be exposed or retained by Home Assistant. The integration does not define public entities.
+be exposed or retained by Home Assistant. The optional countdown sensor is off by default and publishes only a number of days under an opaque profile-specific entity ID. It is globally visible to HA users and automations. Revocation clears the live number, not previously retained recorder history, logs, backups or external copies. It is independent of private account grants.
 
 Delete your own data in the card settings; historical backups are not erased. Removing the
 integration does not automatically erase profiles; the server administrator can remove

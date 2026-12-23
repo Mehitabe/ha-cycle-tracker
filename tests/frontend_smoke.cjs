@@ -72,6 +72,17 @@ const hass=(id,language='pl')=>({user:{id},language,callWS:async msg=>{
   const settings={cycle_length:"28",period_length:"5"};
   card.editor=null;card.tab='settings';card.render();
   assert.match(card.shadowRoot.innerHTML,/name="show_weight" /);
+  assert.doesNotMatch(card.shadowRoot.innerHTML,/name="countdown_sensor" checked/);
+  global.confirm=()=>false;
+  await submit('settings-form',{...settings,countdown_sensor:'on'});
+  assert.notEqual(records.alice.profile.settings.countdown_sensor,true);
+  global.confirm=()=>true;
+  await submit('settings-form',{...settings,countdown_sensor:'on'});
+  assert.equal(records.alice.profile.settings.countdown_sensor,true);
+  assert.match(card.shadowRoot.innerHTML,/Cycle Tracker days until period demo/);
+  await submit('settings-form',settings);
+  assert.equal(records.alice.profile.settings.countdown_sensor,false);
+
   await submit('settings-form',{...settings,show_weight:'on'});
   assert.equal(records.alice.profile.settings.show_weight,true);
   card.tab='calendar';card.editor={kind:'journal'};card.render();

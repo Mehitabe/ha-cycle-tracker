@@ -10,7 +10,7 @@ MAX_LOGS = 10000
 FLOWS = {"none", "spotting", "light", "medium", "heavy"}
 MOODS = {"none", "good", "calm", "low", "irritable", "anxious"}
 SYMPTOMS = {"cramps", "headache", "bloating", "fatigue", "acne", "breast_tenderness", "backache", "nausea"}
-SETTINGS = {"cycle_length": 28, "period_length": 5, "show_fertility": False, "show_weight": False, "weight_unit": "kg", "temperature_unit": "c", "automations": False}
+SETTINGS = {"cycle_length": 28, "period_length": 5, "show_fertility": False, "show_weight": False, "weight_unit": "kg", "temperature_unit": "c", "automations": False, "countdown_sensor": False}
 
 
 class InvalidProfile(ValueError):
@@ -94,7 +94,7 @@ def validate_profile(raw, today: date) -> dict:
             "symptoms": sorted(set(symptoms)), "pain": pain, "note": note, "temperature": temperature, "weight_kg": weight_kg}
     clean["settings"]["cycle_length"] = integer(settings.get("cycle_length", 28), 15, 120)
     clean["settings"]["period_length"] = integer(settings.get("period_length", 5), 1, 60)
-    for key in ("show_fertility", "show_weight", "automations"):
+    for key in ("show_fertility", "show_weight", "automations", "countdown_sensor"):
         value = settings.get(key, False)
         if type(value) is not bool:
             raise InvalidProfile("invalid_settings")

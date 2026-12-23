@@ -2,6 +2,7 @@
 from pathlib import Path
 import asyncio
 from copy import deepcopy
+from datetime import timedelta
 from uuid import uuid4
 
 import voluptuous as vol
@@ -9,7 +10,7 @@ from homeassistant.components import websocket_api
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.event import async_track_time_change
+from homeassistant.helpers.event import async_track_time_change, async_track_time_interval
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
@@ -25,6 +26,7 @@ class ProfileStore:
         self.store = Store(hass, STORAGE_VERSION, STORAGE_KEY, private=True)
         self.records = {}
         self.lock = asyncio.Lock()
+        self.sensor_manager = None
 
     async def load(self):
         data = await self.store.async_load()
@@ -40,11 +42,14 @@ class ProfileStore:
         profile["settings"].setdefault("show_weight", False)
         profile["settings"].setdefault("weight_unit", "kg")
         profile["settings"].setdefault("temperature_unit", "c")
+        profile["settings"].setdefault("countdown_sensor", False)
         for log in profile["logs"].values():
             log.setdefault("weight_kg", None)
         return {"profile": profile, "revision": record["revision"] if record else 0,
                 "automation_id": record["automation_id"] if record else None,
-                "summary": summarize(profile, dt_util.now().date())}
+                "summary": summarize(profile, dt_util.now().date()),
+                "sensor_entity_id": self.sensor_manager.entity_id(record["automation_id"])
+                if record and profile["settings"]["countdown_sensor"] and self.sensor_manager else None}
 
     async def replace(self, user_id, revision, raw, reset_sharing=False):
         async with self.lock:
@@ -52,6 +57,9 @@ class ProfileStore:
             if revision != (old["revision"] if old else 0):
                 raise InvalidProfile("conflict")
             profile = validate_profile(raw, dt_util.now().date())
+            # Imports and saves from older cached cards must not opt in to public states.
+            if reset_sharing:
+                profile["settings"]["countdown_sensor"] = False
             recipients = [] if reset_sharing or not profile["periods"] or not old else list(old.get("shared_with", []))
             new = {"revision": revision+1,
                    "automation_id": old["automation_id"] if old else uuid4().hex,
@@ -61,6 +69,8 @@ class ProfileStore:
             updated = {**self.records, user_id: new}
             await self.store.async_save({"records": updated})
             self.records = updated
+            if self.sensor_manager:
+                await self.sensor_manager.refresh()
             return self.snapshot(user_id)
 
     async def _personal_user(self, user_id):
@@ -128,6 +138,11 @@ class ProfileStore:
             self.records = updated
         return await self.view(owner_id)
 
+    async def refresh_sensors(self, *_):
+        async with self.lock:
+            if self.sensor_manager:
+                await self.sensor_manager.refresh()
+
     async def publish(self, *_):
         """Opt-in automation summary at local 00:01, not emitted for private profiles."""
         async with self.lock:
@@ -159,11 +174,19 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     runtime = ProfileStore(hass)
     await runtime.load()
     hass.data[DOMAIN] = runtime
+    try:
+        await hass.config_entries.async_forward_entry_setups(entry, ["sensor"])
+    except Exception:
+        hass.data.pop(DOMAIN, None)
+        raise
     entry.async_on_unload(async_track_time_change(hass, runtime.publish, hour=0, minute=1, second=0))
+    entry.async_on_unload(async_track_time_interval(hass, runtime.refresh_sensors, timedelta(minutes=1)))
     return True
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    if not await hass.config_entries.async_unload_platforms(entry, ["sensor"]):
+        return False
     hass.data.pop(DOMAIN, None)
     return True
 
