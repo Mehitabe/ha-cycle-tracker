@@ -17,7 +17,7 @@ from homeassistant.auth import auth_manager_from_config
 from homeassistant.components.http import HomeAssistantHTTP
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.config_entries import ConfigEntries
-from homeassistant.helpers import entity_registry
+from homeassistant.helpers import device_registry, entity_registry
 from homeassistant.helpers.entity_platform import EntityPlatform
 from homeassistant.util import dt as dt_util
 
@@ -33,6 +33,8 @@ async def run():
         events = []
         listener = None
         hass.config_entries = ConfigEntries(hass, {})
+        await device_registry.async_load(hass)
+        await entity_registry.async_load(hass)
         platform = EntityPlatform(
             hass=hass, logger=logging.getLogger(__name__), domain="sensor",
             platform_name=integration.DOMAIN, platform=sensor,
