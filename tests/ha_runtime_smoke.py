@@ -33,8 +33,8 @@ async def run():
         events = []
         listener = None
         hass.config_entries = ConfigEntries(hass, {})
-        await device_registry.async_load(hass)
-        await entity_registry.async_load(hass)
+        await device_registry.async_get(hass).async_load()
+        await entity_registry.async_get(hass).async_load()
         platform = EntityPlatform(
             hass=hass, logger=logging.getLogger(__name__), domain="sensor",
             platform_name=integration.DOMAIN, platform=sensor,
