@@ -1,10 +1,11 @@
 # Changelog
 
-## 1.2.0-beta.1 — optional countdown sensor
+## 1.2.0 — optional countdown sensor
 - Add an independently opt-in standard HA sensor per profile, refreshed after saves and every minute.
 - Display the entity name/ID in settings, with explicit confirmation and EN/PL privacy warnings.
 - Clear the live number on revocation; retained HA history is not automatically deleted. Keep existing daily events and private partner sharing unchanged.
 - Add sensor lifecycle, consent, account separation and UI regression tests.
+- Promote 1.2.0-beta.1 after successful automated validation and manual acceptance tests in HA: sensor creation, revocation, re-enabling with the same entity and restart persistence.
 
 ## 1.1.0 — private forecast sharing
 - Share the estimated period date and countdown (or delay) with selected HA accounts; revoke access at any time.

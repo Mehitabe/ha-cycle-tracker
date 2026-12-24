@@ -2,7 +2,7 @@
 
 A local, private-by-default menstrual cycle calendar and journal. Built for the Home Assistant community, maintained by [Mehitabe](https://github.com/Mehitabe).
 
-**New in 1.1.0: share your period forecast with a partner or another trusted HA user.** You decide who can see your estimated date and countdown. Your journal and cycle history remain private.
+**New in 1.2.0: an optional Home Assistant countdown sensor for dashboards and automations.** It is disabled by default; enable it only if you want to make the estimate available in HA. You can also share your forecast privately with a selected partner or trusted HA account. Your journal and cycle history remain private.
 
 [![Add Cycle Tracker to Home Assistant](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Mehitabe&repository=ha-cycle-tracker&category=integration)
 
@@ -42,7 +42,7 @@ Minimum supported version: Home Assistant 2025.7.0 (automated runtime smoke test
 1. Copy the full `custom_components/cycle_tracker/` directory into Home Assistant's configuration directory (typically `/config/custom_components/cycle_tracker/`).
 2. Restart Home Assistant.
 3. Go to Settings → Devices & services → Add integration → search for **Cycle Tracker** and complete setup.
-4. Go to Settings → Dashboards → menu (⋮) → Resources (**advanced mode** may need enabling in your HA profile). Add resource URL `/cycle_tracker/card.js?v=1.1.0`, type **JavaScript module**. For YAML-managed resources use the snippet below.
+4. Go to Settings → Dashboards → menu (⋮) → Resources (**advanced mode** may need enabling in your HA profile). Add resource URL `/cycle_tracker/card.js?v=1.2.0`, type **JavaScript module**. For YAML-managed resources use the snippet below.
 5. Edit a dashboard → Add card → Manual, and enter:
 
 ```yaml
@@ -54,7 +54,7 @@ For YAML-managed dashboard resources:
 ```yaml
 lovelace:
   resources:
-    - url: /cycle_tracker/card.js?v=1.1.0
+    - url: /cycle_tracker/card.js?v=1.2.0
       type: module
 ```
 
@@ -95,7 +95,7 @@ The optional `title` sets the card heading. In the compact view, open the settin
 
 Each grant is explicit and applies only to the selected authenticated HA account. The recipient sees only the estimated next period date and number of days (or estimated delay), along with the owner’s HA display name where needed to distinguish forecasts. They cannot read the owner's calendar, journal, weight, symptoms, history, settings, or edit the owner's data. The feature does not create public entities or emit automation events. In Settings, **Revoke access** removes a grant on the server immediately; a viewing card removes it on refresh (up to approximately one minute while connected and not editing). A recipient could retain information previously seen. Importing JSON, erasing a profile, or removing all recorded periods revokes outgoing grants. Grants are stored outside the portable profile and are not exported. A save from an old cached frontend revokes grants for safety, so update the resource URL after upgrading. No HA accounts are listed globally by the integration.
 
-### Optional countdown sensor (1.2.0 beta)
+### Optional countdown sensor (1.2.0)
 
 In the Cycle Tracker card, open **Settings**, enable **Create a countdown sensor in Home Assistant**, confirm the privacy warning and save. In HA, go to **Settings → Devices & services → Entities** and search for the sensor name shown in the card (e.g. `Cycle Tracker days until period abc12345`). Its entity ID is shown after registration/refresh; you can rename it in HA.
 
@@ -140,7 +140,7 @@ Optional browser smoke test with Playwright and Chromium: `python tests/browser_
 
 Regenerate the documentation screenshots with `python docs/generate_screenshots.py` (Playwright, Chromium and Pillow required), or use the Documentation screenshots workflow. All previews use fictional data.
 
-The Home Assistant runtime compatibility workflow tests the declared minimum version against the official HA image: account separation, persistent storage, HTTP/WebSocket registration, daily timer registration and explicit opt-in/opt-out event delivery. The timer callback is invoked directly in the test. Before each release, verify all workflows and re-run the relevant acceptance checks in [docs/PUBLISH_PL.md](docs/PUBLISH_PL.md).
+The Home Assistant runtime compatibility workflow tests the declared minimum version against the official HA image: account separation, persistent storage, HTTP/WebSocket registration, daily timer registration, explicit opt-in/opt-out event delivery and sensor registration, value refresh and revocation. The timer callback is invoked directly in the test. Before each release, verify all workflows and re-run the relevant acceptance checks in [docs/PUBLISH_PL.md](docs/PUBLISH_PL.md).
 
 Contributions and feature ideas are welcome in [Discussions](https://github.com/Mehitabe/ha-cycle-tracker/discussions); never attach actual health records or private HA logs to issues.
 
