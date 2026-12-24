@@ -2,7 +2,7 @@
 
 A local, private-by-default menstrual cycle calendar and journal. Built for the Home Assistant community, maintained by [Mehitabe](https://github.com/Mehitabe).
 
-**New in 1.1.0: share your period forecast with a partner or another trusted HA user.** You decide who can see your estimated date and countdown. Your journal and cycle history remain private.
+**New in 1.2.0: an optional Home Assistant countdown sensor for dashboards and automations.** It is disabled by default; enable it only if you want to make the estimate available in HA. You can also share your forecast privately with a selected partner or trusted HA account. Your journal and cycle history remain private.
 
 [![Add Cycle Tracker to Home Assistant](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Mehitabe&repository=ha-cycle-tracker&category=integration)
 
@@ -29,6 +29,7 @@ A preview of the actual dashboard card with fictional sample data in a dark Home
 - Separate local profiles per authenticated HA user; Polish and English card content; adapts to HA light/dark theme.
 - JSON export, import and profile reset.
 - Opt-in sharing of the estimated next period date and countdown with individually selected HA accounts, including a compact partner dashboard card with a customizable title and revocable access.
+- Opt-in countdown sensor for ordinary HA dashboards and automations; no sensor is created until enabled.
 - Opt-in automation event at 00:01 in Home Assistant's local time zone.
 - No external dependencies beyond Home Assistant, no cloud services, no telemetry.
 
@@ -41,7 +42,7 @@ Minimum supported version: Home Assistant 2025.7.0 (automated runtime smoke test
 1. Copy the full `custom_components/cycle_tracker/` directory into Home Assistant's configuration directory (typically `/config/custom_components/cycle_tracker/`).
 2. Restart Home Assistant.
 3. Go to Settings → Devices & services → Add integration → search for **Cycle Tracker** and complete setup.
-4. Go to Settings → Dashboards → menu (⋮) → Resources (**advanced mode** may need enabling in your HA profile). Add resource URL `/cycle_tracker/card.js?v=1.1.0`, type **JavaScript module**. For YAML-managed resources use the snippet below.
+4. Go to Settings → Dashboards → menu (⋮) → Resources (**advanced mode** may need enabling in your HA profile). Add resource URL `/cycle_tracker/card.js?v=1.2.0`, type **JavaScript module**. For YAML-managed resources use the snippet below.
 5. Edit a dashboard → Add card → Manual, and enter:
 
 ```yaml
@@ -53,7 +54,7 @@ For YAML-managed dashboard resources:
 ```yaml
 lovelace:
   resources:
-    - url: /cycle_tracker/card.js?v=1.1.0
+    - url: /cycle_tracker/card.js?v=1.2.0
       type: module
 ```
 
@@ -94,6 +95,14 @@ The optional `title` sets the card heading. In the compact view, open the settin
 
 Each grant is explicit and applies only to the selected authenticated HA account. The recipient sees only the estimated next period date and number of days (or estimated delay), along with the owner’s HA display name where needed to distinguish forecasts. They cannot read the owner's calendar, journal, weight, symptoms, history, settings, or edit the owner's data. The feature does not create public entities or emit automation events. In Settings, **Revoke access** removes a grant on the server immediately; a viewing card removes it on refresh (up to approximately one minute while connected and not editing). A recipient could retain information previously seen. Importing JSON, erasing a profile, or removing all recorded periods revokes outgoing grants. Grants are stored outside the portable profile and are not exported. A save from an old cached frontend revokes grants for safety, so update the resource URL after upgrading. No HA accounts are listed globally by the integration.
 
+### Optional countdown sensor (1.2.0)
+
+In the Cycle Tracker card, open **Settings**, enable **Create a countdown sensor in Home Assistant**, confirm the privacy warning and save. In HA, go to **Settings → Devices & services → Entities** and search for the sensor name shown in the card (e.g. `Cycle Tracker days until period abc12345`). Its entity ID is shown after registration/refresh; you can rename it in HA.
+
+It is a standard numeric sensor, separate from the event option and partner card. The value is days until the predicted period, 0 on the predicted day and negative for an estimated delay. With no prediction or a recorded period continuing beyond the prediction, the value is unknown. It refreshes when your profile is saved and at least once per minute while HA runs (including at the next local day). You can use a numeric-state trigger, state condition, or template; for example, a state trigger from any value to `2` for a reminder two days before the estimated period.
+
+**Privacy:** the sensor is off by default, including for existing profiles. Other HA users, automations, the recorder, logs, backups and external services connected to HA may be able to access it. Only the countdown value is published, not the journal or HA account name. An opaque profile suffix distinguishes multiple opted-in profiles. Disabling the option clears the live numeric value (the registered sensor may remain unavailable); it does not erase previously recorded data or restore exclusive access to copies already shared. Imports, profile erasure and legacy saves disable the sensor; you must opt in again. Partner sharing remains separate.
+
 ### Automation events
 
 For optional HA automation, enable sharing in Settings. Copy the displayed profile ID. At **00:01** HA local time the integration emits a `cycle_tracker_update` event (if HA is running). The event contains only `profile_id` and `days_until_period`; it can nevertheless reveal sensitive information and may be logged. Example automation:
@@ -114,7 +123,7 @@ actions:
 mode: single
 ```
 
-Replace the ID and notify action with yours. Turn sharing off at any time. Previously delivered notifications and recorded events are not automatically deleted. No countdown entities are created, deliberately.
+Replace the ID and notify action with yours. Turn sharing off at any time. Previously delivered notifications and recorded events are not automatically deleted. The event does not require the countdown sensor to be enabled.
 
 See [SECURITY.md](SECURITY.md) for removal and reporting. Removing the integration retains profiles so reinstalling does not cause data loss. For permanent erasure, use **Erase profile** in the card first; backups may still hold data.
 
@@ -131,7 +140,7 @@ Optional browser smoke test with Playwright and Chromium: `python tests/browser_
 
 Regenerate the documentation screenshots with `python docs/generate_screenshots.py` (Playwright, Chromium and Pillow required), or use the Documentation screenshots workflow. All previews use fictional data.
 
-The Home Assistant runtime compatibility workflow tests the declared minimum version against the official HA image: account separation, persistent storage, HTTP/WebSocket registration, daily timer registration and explicit opt-in/opt-out event delivery. The timer callback is invoked directly in the test. Before each release, verify all workflows and re-run the relevant acceptance checks in [docs/PUBLISH_PL.md](docs/PUBLISH_PL.md).
+The Home Assistant runtime compatibility workflow tests the declared minimum version against the official HA image: account separation, persistent storage, HTTP/WebSocket registration, daily timer registration, explicit opt-in/opt-out event delivery and sensor registration, value refresh and revocation. The timer callback is invoked directly in the test. Before each release, verify all workflows and re-run the relevant acceptance checks in [docs/PUBLISH_PL.md](docs/PUBLISH_PL.md).
 
 Contributions and feature ideas are welcome in [Discussions](https://github.com/Mehitabe/ha-cycle-tracker/discussions); never attach actual health records or private HA logs to issues.
 

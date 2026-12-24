@@ -5,6 +5,7 @@ timer registration. Invokes the timer callback directly rather than waiting
 until midnight. No live HA or real user data is accessed.
 """
 import asyncio
+import logging
 from copy import deepcopy
 from datetime import timedelta
 from pathlib import Path
@@ -15,9 +16,13 @@ from unittest.mock import patch
 from homeassistant.auth import auth_manager_from_config
 from homeassistant.components.http import HomeAssistantHTTP
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.config_entries import ConfigEntries
+from homeassistant.helpers import device_registry, entity_registry
+from homeassistant.helpers.entity_platform import EntityPlatform
 from homeassistant.util import dt as dt_util
 
 from custom_components import cycle_tracker as integration
+from custom_components.cycle_tracker import sensor
 
 
 async def run():
@@ -27,6 +32,26 @@ async def run():
         unload = []
         events = []
         listener = None
+        hass.config_entries = ConfigEntries(hass, {})
+        await device_registry.async_get(hass).async_load()
+        await entity_registry.async_get(hass).async_load()
+        platform = EntityPlatform(
+            hass=hass, logger=logging.getLogger(__name__), domain="sensor",
+            platform_name=integration.DOMAIN, platform=sensor,
+            scan_interval=timedelta(seconds=30), entity_namespace=None,
+        )
+
+        async def forward(entry, platforms):
+            assert platforms == ["sensor"]
+            await sensor.async_setup_entry(
+                hass, entry, lambda entities: hass.async_create_task(platform.async_add_entities(entities))
+            )
+
+        async def unload_platforms(entry, platforms):
+            assert platforms == ["sensor"]
+            await platform.async_reset()
+            return True
+
         try:
             # Register the actual static file and websocket commands with HA.
             hass.http = HomeAssistantHTTP(
@@ -46,7 +71,10 @@ async def run():
             # The entry shell only collects cleanup callbacks. The scheduler,
             # ProfileStore, actual disk storage, event bus and auth are real HA.
             entry = SimpleNamespace(async_on_unload=unload.append)
-            with patch.object(integration, "async_track_time_change", wraps=integration.async_track_time_change) as timer:
+            with (
+                patch.object(integration, "async_track_time_change", wraps=integration.async_track_time_change) as timer,
+                patch.object(hass.config_entries, "async_forward_entry_setups", side_effect=forward),
+            ):
                 assert await integration.async_setup_entry(hass, entry)
                 timer.assert_called_once()
                 assert timer.call_args.kwargs == {"hour": 0, "minute": 1, "second": 0}
@@ -115,12 +143,38 @@ async def run():
             await hass.async_block_till_done()
             assert not events
             print("Real HA event delivery, payload, opt-in and opt-out passed.", flush=True)
+
+            assert not platform.entities
+            current = runtime.snapshot(alice.id)
+            opted = deepcopy(current["profile"])
+            opted["settings"]["countdown_sensor"] = True
+            saved = await runtime.replace(alice.id, current["revision"], opted)
+            await hass.async_block_till_done()
+            entity_id = runtime.snapshot(alice.id)["sensor_entity_id"]
+            assert entity_id and entity_id.startswith("sensor.cycle_tracker_days_until_period")
+            assert entity_registry.async_get(hass).async_get(entity_id) is not None
+            state = hass.states.get(entity_id)
+            assert state.state == "16", state
+            assert not {"profile_id", "periods", "logs", "next_period"} & set(state.attributes)
+            assert runtime.snapshot(bob.id)["sensor_entity_id"] is None
+            opted["settings"]["cycle_length"] = 30
+            saved = await runtime.replace(alice.id, saved["revision"], opted)
+            assert hass.states.get(entity_id).state == "18"
+            opted["settings"]["countdown_sensor"] = False
+            saved = await runtime.replace(alice.id, saved["revision"], opted)
+            assert hass.states.get(entity_id).state == "unavailable"
+            assert runtime.snapshot(alice.id)["sensor_entity_id"] is None
+            opted["settings"]["countdown_sensor"] = True
+            await runtime.replace(alice.id, saved["revision"], opted)
+            assert hass.states.get(entity_id).state == "18"
+            print("Real HA registered countdown sensor, state refresh and revocation passed.", flush=True)
         finally:
             if listener is not None:
                 listener()
             for cancel in reversed(unload):
                 cancel()
-            await integration.async_unload_entry(hass, None)
+            with patch.object(hass.config_entries, "async_unload_platforms", side_effect=unload_platforms):
+                await integration.async_unload_entry(hass, None)
             await hass.async_stop(force=True)
 
 

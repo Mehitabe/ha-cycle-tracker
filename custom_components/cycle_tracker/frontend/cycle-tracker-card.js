@@ -20,6 +20,7 @@
     privacy:'Private profile', privacy_text:'Only your signed-in HA account can access this profile through the card. Server administrators, backups and shared logins can still expose data.',
     default_cycle:'Initial cycle length (days)', default_period:'Initial period length (days)', fertility_setting:'Show estimated fertile window', weight_setting:'Show weight in the journal', weight_hint:'Turning this off hides weight but keeps previous measurements in your profile and JSON exports. Weight does not affect estimates.',
     automation_setting:'Share days until period with Home Assistant automations', automation_warning:'Optional event data can be seen by HA users, automations, logs and backups. Leave off for maximum privacy.',
+    sensor_setting:'Create a countdown sensor in Home Assistant', sensor_warning:'All HA users and automations may see this sensor. History, logs and backups may retain values after you switch it off.', sensor_confirm:'Create a globally visible countdown sensor? Other HA users may see this sensitive data, including its history.', sensor_find:'Find this sensor in Settings → Devices & services → Entities:', sensor_reload:'Reload the card if the entity ID is not shown yet.', sensor_id:'Sensor entity ID',
     automation_id:'Automation profile ID', save_settings:'Save settings', data:'Your data', export:'Export JSON', import:'Import JSON',
     share_title:'Share forecast with another HA user', share_received:'Shared forecasts', share_compact_title:'Period forecast', share_empty:'No forecasts shared with this account.', share_unavailable:'Forecast unavailable',
     share_hint:'Only the estimated date and countdown are shared with selected HA accounts. Journal, history, weight and other details stay private.',
@@ -27,7 +28,7 @@
     share_target:'Recipient account ID', share_grant:'Share forecast', share_revoke:'Revoke access', share_none:'Not shared with any accounts.', share_unknown:'HA user',
     share_confirm:'Share your forecast with the account that supplied this ID? The recipient can retain information already seen.',
     share_revoke_confirm:'Revoke this account’s access to your forecast?', share_no_period:'Log a period before sharing.', invalid_recipient:'Check the recipient account ID.', share_limit:'Maximum 20 recipients.',
-    import_confirm:'Replace all your periods, journal entries and settings? Automation and account sharing will be turned off.',
+    import_confirm:'Replace all your periods, journal entries and settings? Automation, sensor and account sharing will be turned off.',
     erase:'Erase profile', erase_confirm:'Permanently erase this account’s cycle data and settings and revoke sharing? Existing backups may retain them.',
     loading:'Loading your private profile…', retry:'Reload', error:'Cycle Tracker could not load. Check that the integration is configured.',
     save_error:'Unable to save. Check the fields and try again.', conflict:'Your profile changed elsewhere. Reload before saving again.',
@@ -60,6 +61,7 @@
     privacy:'Prywatny profil', privacy_text:'Karta udostępnia profil tylko zalogowanemu kontu HA. Administrator serwera, kopie zapasowe i wspólne konta nadal mogą ujawniać dane.',
     default_cycle:'Początkowa długość cyklu (dni)', default_period:'Początkowa długość miesiączki (dni)', fertility_setting:'Pokaż szacowane dni płodne', weight_setting:'Pokaż pole wagi w dzienniku', weight_hint:'Wyłączenie ukrywa wagę, ale zachowuje wcześniejsze pomiary w profilu i eksporcie JSON. Waga nie wpływa na prognozy.',
     automation_setting:'Udostępnij odliczanie do miesiączki automatyzacjom HA', automation_warning:'Opcjonalne zdarzenia mogą być widoczne dla użytkowników HA, automatyzacji, w logach i kopiach. Dla prywatności pozostaw wyłączone.',
+    sensor_setting:'Utwórz encję odliczania do miesiączki w HA', sensor_warning:'Sensor może być widoczny dla wszystkich użytkowników i automatyzacji HA. Historia, logi i kopie zapasowe mogą zachować wartości po wyłączeniu.', sensor_confirm:'Utworzyć ogólnodostępną encję odliczania? Inni użytkownicy HA mogą zobaczyć te wrażliwe dane, także w historii.', sensor_find:'Znajdź tę encję w Ustawienia → Urządzenia i usługi → Encje:', sensor_reload:'Odśwież kartę, jeśli nie widać jeszcze identyfikatora encji.', sensor_id:'Identyfikator encji',
     automation_id:'Identyfikator profilu dla automatyzacji', save_settings:'Zapisz ustawienia', data:'Twoje dane', export:'Eksport JSON', import:'Import JSON',
     share_title:'Udostępnij prognozę innemu użytkownikowi HA', share_received:'Udostępnione prognozy', share_compact_title:'Prognoza miesiączki', share_empty:'Żadna prognoza nie jest udostępniona temu kontu.', share_unavailable:'Brak prognozy',
     share_hint:'Wybrane konta HA zobaczą tylko przewidywany termin i odliczanie. Dziennik, historia, waga i inne szczegóły pozostają prywatne.',
@@ -67,7 +69,7 @@
     share_target:'Identyfikator konta odbiorcy', share_grant:'Udostępnij prognozę', share_revoke:'Cofnij dostęp', share_none:'Nie udostępniono żadnemu kontu.', share_unknown:'Użytkownik HA',
     share_confirm:'Udostępnić prognozę kontu, od którego otrzymałaś ten identyfikator? Odbiorca może zachować wcześniej zobaczone informacje.',
     share_revoke_confirm:'Cofnąć dostęp tego konta do Twojej prognozy?', share_no_period:'Zapisz miesiączkę przed udostępnieniem.', invalid_recipient:'Sprawdź identyfikator konta odbiorcy.', share_limit:'Maksymalnie 20 odbiorców.',
-    import_confirm:'Zastąpić wszystkie miesiączki, wpisy i ustawienia? Udostępnianie automatyzacjom i innym kontom zostanie wyłączone.',
+    import_confirm:'Zastąpić wszystkie miesiączki, wpisy i ustawienia? Udostępnianie automatyzacjom, encja odliczania i udostępnianie innym kontom zostaną wyłączone.',
     erase:'Wyczyść profil', erase_confirm:'Trwale usunąć dane i ustawienia tego konta oraz cofnąć udostępnianie? Istniejące kopie zapasowe mogą je zachować.',
     loading:'Wczytuję prywatny profil…', retry:'Wczytaj ponownie', error:'Nie udało się wczytać profilu. Sprawdź, czy integracja jest skonfigurowana.',
     save_error:'Nie udało się zapisać. Sprawdź pola i spróbuj ponownie.', conflict:'Dane zmieniły się w innym miejscu. Wczytaj ponownie przed zapisaniem.',
@@ -87,7 +89,7 @@
   const iso = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
   const localDate = s => new Date(s+'T12:00:00');
   const inRange = (v, a, b) => !!a && !!b && a<=v && v<=b;
-  const empty = () => ({periods:[],logs:{},settings:{cycle_length:28,period_length:5,show_fertility:false,show_weight:false,weight_unit:'kg',temperature_unit:'c',automations:false}});
+  const empty = () => ({periods:[],logs:{},settings:{cycle_length:28,period_length:5,show_fertility:false,show_weight:false,weight_unit:'kg',temperature_unit:'c',automations:false,countdown_sensor:false}});
   // International avoirdupois pound: exactly 0.45359237 kg.
   const KG_PER_LB = 0.45359237;
   const weightUnit = settings => settings.weight_unit === 'lb' ? 'lb' : 'kg';
@@ -242,6 +244,7 @@ form{margin-top:12px}label.field{display:flex;flex-direction:column;gap:5px;font
       else if(action==='delete-log'){if(confirm(this.t('remove_log'))){delete p.logs[this.selected];this.save(p);}}
       else if(action==='cancel'){this.editor=null;this.render();}
       else if(action==='export'){
+        p.settings.countdown_sensor=false;
         const blob=new Blob([JSON.stringify({format:'cycle_tracker',version:1,profile:p},null,2)],{type:'application/json'});
         const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='cycle-tracker-private-'+today+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
       }else if(action==='import'){this.shadowRoot.getElementById('import-file').click();}
@@ -258,7 +261,7 @@ form{margin-top:12px}label.field{display:flex;flex-direction:column;gap:5px;font
           const doc=JSON.parse(await file.text());
           if(generation!==this.generation||!this.state)return;
           if(doc.format!=='cycle_tracker'||doc.version!==1||!doc.profile||!doc.profile.settings)throw Error();
-          if(confirm(this.t('import_confirm'))){doc.profile.settings.automations=false;await this.save(doc.profile,true,true);}
+          if(confirm(this.t('import_confirm'))){doc.profile.settings.automations=false;doc.profile.settings.countdown_sensor=false;await this.save(doc.profile,true,true);}
         }catch(e2){if(generation===this.generation){this.error='import_error';this.showError();}}
       }
     }
@@ -293,10 +296,11 @@ form{margin-top:12px}label.field{display:flex;flex-direction:column;gap:5px;font
         p.logs[this.selected]={flow:fields.get('flow'),mood:fields.get('mood'),pain:Number(fields.get('pain')),
           temperature,weight_kg,symptoms:fields.getAll('symptom'),note:fields.get('note')};
       }else if(f.id==='settings-form'){
-        const automation=fields.has('automations');
+        const automation=fields.has('automations'), sensor=fields.has('countdown_sensor');
         if(automation&&!p.settings.automations&&!confirm(this.t('confirm_automation')))return;
+        if(sensor&&!p.settings.countdown_sensor&&!confirm(this.t('sensor_confirm')))return;
         p.settings={cycle_length:Number(fields.get('cycle_length')),period_length:Number(fields.get('period_length')),
-          show_fertility:fields.has('show_fertility'),show_weight:fields.has('show_weight'),weight_unit:fields.get('weight_unit')||weightUnit(p.settings),temperature_unit:fields.get('temperature_unit')||temperatureUnit(p.settings),automations:automation};
+          show_fertility:fields.has('show_fertility'),show_weight:fields.has('show_weight'),weight_unit:fields.get('weight_unit')||weightUnit(p.settings),temperature_unit:fields.get('temperature_unit')||temperatureUnit(p.settings),automations:automation,countdown_sensor:sensor};
       }else return;
       this.save(p);
     }
@@ -413,6 +417,9 @@ form{margin-top:12px}label.field{display:flex;flex-direction:column;gap:5px;font
       this.field('default_period','<input type="number" name="period_length" required min="1" max="60" value="'+p.period_length+'">')+
       '</div><label class="check"><input type="checkbox" name="show_fertility" '+(p.show_fertility?'checked':'')+'>'+esc(this.t('fertility_setting'))+'</label><label class="check"><input type="checkbox" name="show_weight" '+(p.show_weight?'checked':'')+'>'+esc(this.t('weight_setting'))+'</label><p class="notice">'+esc(this.t('weight_hint'))+'</p>'+'<div class="form-grid">'+this.field('weight_unit',this.select('weight_unit',['kg','lb'],weightUnit(p)))+this.field('temperature_unit',this.select('temperature_unit',['c','f'],temperatureUnit(p)))+'</div><label class="check"><input type="checkbox" name="automations" '+(p.automations?'checked':'')+'>'+esc(this.t('automation_setting'))+'</label><p class="notice">'+esc(this.t('automation_warning'))+'</p>'+
       (p.automations&&this.state.automation_id?'<p class="notice">'+esc(this.t('automation_id'))+': <span class="code">'+esc(this.state.automation_id)+'</span></p>':'')+
+      '<label class="check"><input type="checkbox" name="countdown_sensor" '+(p.countdown_sensor?'checked':'')+'>'+esc(this.t('sensor_setting'))+'</label><p class="notice">'+esc(this.t('sensor_warning'))+'</p>'+
+      (p.countdown_sensor&&this.state.automation_id?'<p class="notice">'+esc(this.t('sensor_find'))+' <span class="code">'+esc('Cycle Tracker days until period '+this.state.automation_id.slice(0,8))+'</span></p>':'')+
+      (p.countdown_sensor?(this.state.sensor_entity_id?'<p class="notice">'+esc(this.t('sensor_id'))+': <span class="code">'+esc(this.state.sensor_entity_id)+'</span></p>':'<p class="notice">'+esc(this.t('sensor_reload'))+'</p>'):'')+
       '<div class="actions"><button type="submit" class="btn primary">'+esc(this.t('save_settings'))+'</button></div></form>'+this.renderSharing()+'<div class="section"><h2>'+esc(this.t('data'))+'</h2><div class="actions">'+this.button(this.t('export'),'export')+this.button(this.t('import'),'import')+this.button(this.t('erase'),'erase','danger')+'<input id="import-file" type="file" accept=".json,application/json" hidden></div></div>';
     }
     render(){
@@ -425,7 +432,7 @@ form{margin-top:12px}label.field{display:flex;flex-direction:column;gap:5px;font
         if(s)html+='<button type="button" class="shared-settings" data-action="share-settings" aria-label="'+t('settings')+'" title="'+t('settings')+'" aria-expanded="'+this.sharedSettings+'"'+(this.sharedSettings?' aria-controls="shared-settings-panel"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M10 2h4l.6 3.2 1.7.7L19 4l2 2-1.9 2.7.7 1.7L23 11v2l-3.2.6-.7 1.7L21 18l-2 2-2.7-1.9-1.7.7L14 22h-4l-.6-3.2-1.7-.7L5 20l-2-2 1.9-2.7-.7-1.7L1 13v-2l3.2-.6.7-1.7L3 6l2-2 2.7 1.9 1.7-.7z"/></svg></button>';
         html+='</header>';
       }else{
-        html+='<div><h1>'+esc(title)+'</h1><p class="sub">'+t('subtitle')+'</p></div><span class="lock"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="9" width="12" height="9" rx="2"/><path d="M7 9V6a3 3 0 0 1 6 0v3"/></svg>'+t(this.state?.profile?.settings?.automations||this.state?.share_recipients?.length?'sharing':'private_off')+'</span></header>';
+        html+='<div><h1>'+esc(title)+'</h1><p class="sub">'+t('subtitle')+'</p></div><span class="lock"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="9" width="12" height="9" rx="2"/><path d="M7 9V6a3 3 0 0 1 6 0v3"/></svg>'+t(this.state?.profile?.settings?.automations||this.state?.profile?.settings?.countdown_sensor||this.state?.share_recipients?.length?'sharing':'private_off')+'</span></header>';
       }
       if(!s){html+='<div class="busy" role="status">'+t(this.error?'error':'loading')+'</div>'+(this.error?this.button(t('retry'),'refresh'):'');this.shadowRoot.innerHTML=html+'</div></ha-card>';return;}
       if(sharedOnly){

@@ -33,15 +33,23 @@ def identity_decorator(*args, **kwargs):
 
 ws = SimpleNamespace(websocket_command=identity_decorator, async_response=lambda f:f)
 vol = _module("voluptuous",Required=lambda k:k,Optional=lambda k,**kw:k,All=lambda *x:x,Range=lambda **x:x)
+class FakeSensor:
+    entity_id = None
+    async def async_added_to_hass(self): pass
+    async def async_will_remove_from_hass(self): pass
+    def async_write_ha_state(self): pass
+
 stubs={
     "voluptuous":vol,
     "homeassistant":_module("homeassistant"),
     "homeassistant.components":_module("homeassistant.components",websocket_api=ws),
+    "homeassistant.components.sensor":_module("homeassistant.components.sensor",SensorEntity=FakeSensor),
+    "homeassistant.const":_module("homeassistant.const",UnitOfTime=SimpleNamespace(DAYS="d")),
     "homeassistant.components.http":_module("homeassistant.components.http",StaticPathConfig=object),
     "homeassistant.config_entries":_module("homeassistant.config_entries",ConfigEntry=object),
     "homeassistant.core":_module("homeassistant.core",HomeAssistant=object),
     "homeassistant.helpers":_module("homeassistant.helpers"),
-    "homeassistant.helpers.event":_module("homeassistant.helpers.event",async_track_time_change=lambda *a,**k:None),
+    "homeassistant.helpers.event":_module("homeassistant.helpers.event",async_track_time_change=lambda *a,**k:None,async_track_time_interval=lambda *a,**k:None),
     "homeassistant.helpers.storage":_module("homeassistant.helpers.storage",Store=FakeStore),
     "homeassistant.util":_module("homeassistant.util",dt=SimpleNamespace(now=lambda:datetime(2026,12,22,tzinfo=timezone.utc))),
 }
@@ -51,6 +59,7 @@ with patch.dict(sys.modules,stubs):
     integration=module_from_spec(spec)
     sys.modules[spec.name]=integration
     spec.loader.exec_module(integration)
+    from _cycle_integration_test.sensor import CountdownSensors
 
 
 class Connection:
@@ -94,11 +103,13 @@ class StorageTests(unittest.IsolatedAsyncioTestCase):
         del legacy["settings"]["show_weight"]
         del legacy["settings"]["weight_unit"]
         del legacy["settings"]["temperature_unit"]
+        del legacy["settings"]["countdown_sensor"]
         legacy["logs"]["2026-12-20"]={"flow":"none","mood":"none","pain":0,"symptoms":[],"note":"","temperature":None}
         FakeStore.data={"records":{"a":{"profile":legacy,"revision":0,"automation_id":"legacy"}}}
         await self.runtime.load()
         current=self.runtime.snapshot("a")["profile"]
         self.assertFalse(current["settings"]["show_weight"])
+        self.assertFalse(current["settings"]["countdown_sensor"])
         self.assertIsNone(current["logs"]["2026-12-20"]["weight_kg"])
         self.assertEqual(current["settings"]["weight_unit"],"kg")
         self.assertEqual(current["settings"]["temperature_unit"],"c")
@@ -212,6 +223,55 @@ class StorageTests(unittest.IsolatedAsyncioTestCase):
         await self.runtime.share("a","b",True)
         await integration.ws_save(self.hass,a,{"id":3,"revision":4,"profile":p})
         self.assertEqual((await self.runtime.view("b"))["shared_forecasts"],[])
+
+    async def test_countdown_sensor_opt_in_refresh_revoke_and_restore(self):
+        additions = []
+        manager = CountdownSensors(self.runtime, additions.extend)
+        self.runtime.sensor_manager = manager
+        p = integration.empty_profile()
+        p["periods"] = [{"start":"2026-12-10","end":"2026-12-14"}]
+        await self.runtime.replace("a",0,p)
+        self.assertEqual(additions, [])
+        p["settings"]["countdown_sensor"] = True
+        saved = await self.runtime.replace("a",1,p)
+        self.assertEqual(len(additions),1)
+        entity = additions[0]
+        self.assertEqual(entity._attr_native_value,16)
+        self.assertTrue(entity._attr_available)
+        entity.entity_id="sensor.cycle_tracker_test"
+        await entity.async_added_to_hass()
+        self.assertEqual(self.runtime.snapshot("a")["sensor_entity_id"],entity.entity_id)
+        self.assertIsNone(self.runtime.snapshot("b")["sensor_entity_id"])
+        p["settings"]["cycle_length"]=30
+        await self.runtime.replace("a",2,p)
+        self.assertEqual(entity._attr_native_value,18)
+        # Another account has its own independent sensor.
+        other = integration.empty_profile()
+        other["settings"]["countdown_sensor"]=True
+        await self.runtime.replace("b",0,other)
+        self.assertEqual(len(additions),2)
+        self.assertIsNone(additions[1]._attr_native_value)
+        self.assertNotEqual(entity._attr_unique_id,additions[1]._attr_unique_id)
+        self.users["a"].is_active=False
+        await self.runtime.refresh_sensors()
+        self.assertFalse(entity._attr_available)
+        self.assertIsNone(entity._attr_native_value)
+        self.users["a"].is_active=True
+        await self.runtime.refresh_sensors()
+        self.assertEqual(entity._attr_native_value,18)
+        # Imported opt-in settings are ignored even if a malformed client sends true.
+        saved = await self.runtime.replace("a",3,p,reset_sharing=True)
+        self.assertFalse(saved["profile"]["settings"]["countdown_sensor"])
+        self.assertFalse(entity._attr_available)
+        self.assertIsNone(entity._attr_native_value)
+        self.assertIsNone(saved["sensor_entity_id"])
+        restored = integration.ProfileStore(self.hass)
+        await restored.load()
+        restarted=[]
+        restored.sensor_manager=CountdownSensors(restored,restarted.extend)
+        await restored.refresh_sensors()
+        self.assertEqual(len(restarted),1)
+        self.assertEqual(restarted[0]._attr_unique_id,additions[1]._attr_unique_id)
 
     async def test_inactive_and_system_users(self):
         for connection in (Connection("a",active=False),Connection("b",system=True)):

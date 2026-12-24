@@ -11,6 +11,7 @@ Publiczne repozytorium: **Mehitabe/ha-cycle-tracker**.
 - Dodanie, edycja i usunięcie zakresu miesiączki, zakończenie trwającej; blokada przyszłych i nakładających się dat.
 - Dziennik, eksport/import, wyczyszczenie profilu. Sprawdź równoczesną edycję z dwóch kart (konflikt).
 - Z opcją automatyzacji wyłączoną brak zdarzeń; włącz ją i sprawdź event o 00:01 w Narzędziach deweloperskich → Zdarzenia.
+- Opcjonalny czujnik: domyślnie brak sensora; po świadomej aktywacji pojawia się encja liczbowa. Wyłączenie usuwa bieżącą wartość, ponowne włączenie przywraca tę samą encję; po restarcie sensor nadal działa. Udostępnianie partnerowi i zdarzenia są niezależne.
 - Sprawdź, czy po restarcie lub awarii zapisu dane nadal są poprawne.
 - Używaj wyłącznie sztucznych danych.
 
