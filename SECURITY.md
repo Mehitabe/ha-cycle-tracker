@@ -11,7 +11,8 @@ The sole shared fields are owner display name, estimated date and countdown; no 
 period history, settings, or writes are available to recipients. Revocation is enforced
 on the server upon the next request; previously viewed or copied information remains
 outside the integration's control. Grants are not included in exported profiles and
-are cleared by imports, profile erasure, removal of all periods and legacy card saves.
+are cleared by imports, profile erasure and removal of all periods. Incompatible cached
+frontend saves are rejected before changing the profile, revision or consent settings.
 Local storage is private but is not encrypted by the integration. Administrators with
 server access and backups can read it. Never use a shared HA login for sensitive profiles.
 Use HTTPS for remote access. No external API or telemetry is used. Automation events are

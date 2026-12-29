@@ -14,7 +14,8 @@ from homeassistant.helpers.event import async_track_time_change, async_track_tim
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
-from .const import CARD_URL, DOMAIN, EVENT_UPDATE, STORAGE_KEY, STORAGE_VERSION
+from .const import CARD_URL, DOMAIN, EVENT_UPDATE, SAVE_PROTOCOL, STORAGE_KEY, STORAGE_VERSION
+from .dashboard import async_register_dashboard_resource
 from .model import InvalidProfile, empty_profile, summarize, validate_profile
 
 
@@ -57,9 +58,10 @@ class ProfileStore:
             if revision != (old["revision"] if old else 0):
                 raise InvalidProfile("conflict")
             profile = validate_profile(raw, dt_util.now().date())
-            # Imports and saves from older cached cards must not opt in to public states.
+            # Explicit import/erase must never enable public states.
             if reset_sharing:
                 profile["settings"]["countdown_sensor"] = False
+                profile["settings"]["automations"] = False
             recipients = [] if reset_sharing or not profile["periods"] or not old else list(old.get("shared_with", []))
             new = {"revision": revision+1,
                    "automation_id": old["automation_id"] if old else uuid4().hex,
@@ -167,6 +169,7 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     websocket_api.async_register_command(hass, ws_get)
     websocket_api.async_register_command(hass, ws_save)
     websocket_api.async_register_command(hass, ws_share)
+    await async_register_dashboard_resource(hass)
     return True
 
 
@@ -215,7 +218,8 @@ async def ws_get(hass, connection, msg):
     vol.Required("type"): DOMAIN + "/save",
     vol.Required("revision"): vol.All(int, vol.Range(min=0)),
     vol.Required("profile"): dict,
-    vol.Optional("reset_sharing", default=True): bool,
+    vol.Optional("reset_sharing"): bool,
+    vol.Optional("save_protocol"): int,
 })
 @websocket_api.async_response
 async def ws_save(hass, connection, msg):
@@ -223,9 +227,20 @@ async def ws_save(hass, connection, msg):
     if not runtime:
         return
     try:
-        # Old cached cards cannot distinguish import from an ordinary edit. Revoke
-        # grants on legacy saves rather than silently retain them after an import.
-        await runtime.replace(connection.user.id, msg["revision"], msg["profile"], msg.get("reset_sharing", True))
+        # A stale frontend may omit consent fields or confuse an import with
+        # an ordinary edit. Reject it before changing anything, rather than
+        # silently revoking existing grants or restoring a disabled sensor.
+        if msg.get("save_protocol") != SAVE_PROTOCOL or "reset_sharing" not in msg:
+            connection.send_error(msg["id"], "outdated_client",
+                                  "Reload the dashboard page before saving. No changes were made.")
+            return
+        settings = msg["profile"].get("settings")
+        if not msg["reset_sharing"] and (
+            not isinstance(settings, dict)
+            or not {"automations", "countdown_sensor"} <= settings.keys()
+        ):
+            raise InvalidProfile("invalid_settings")
+        await runtime.replace(connection.user.id, msg["revision"], msg["profile"], msg["reset_sharing"])
         result = await runtime.view(connection.user.id)
     except InvalidProfile as exc:
         connection.send_error(msg["id"], str(exc), "Cycle Tracker data could not be saved")

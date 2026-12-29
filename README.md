@@ -2,7 +2,7 @@
 
 A local, private-by-default menstrual cycle calendar and journal. Built for the Home Assistant community, maintained by [Mehitabe](https://github.com/Mehitabe).
 
-**New in 1.2.0: an optional Home Assistant countdown sensor for dashboards and automations.** It is disabled by default; enable it only if you want to make the estimate available in HA. You can also share your forecast privately with a selected partner or trusted HA account. Your journal and cycle history remain private.
+**New in 1.2.1: automatic dashboard card registration and updates.** The card's versioned resource is managed for you in UI-managed dashboards. The optional countdown sensor remains disabled by default; enable it only if you want to make the estimate available in HA. You can also share your forecast privately with a selected partner or trusted HA account. Your journal and cycle history remain private.
 
 [![Add Cycle Tracker to Home Assistant](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Mehitabe&repository=ha-cycle-tracker&category=integration)
 
@@ -42,27 +42,27 @@ Minimum supported version: Home Assistant 2025.7.0 (automated runtime smoke test
 1. Copy the full `custom_components/cycle_tracker/` directory into Home Assistant's configuration directory (typically `/config/custom_components/cycle_tracker/`).
 2. Restart Home Assistant.
 3. Go to Settings → Devices & services → Add integration → search for **Cycle Tracker** and complete setup.
-4. Go to Settings → Dashboards → menu (⋮) → Resources (**advanced mode** may need enabling in your HA profile). Add resource URL `/cycle_tracker/card.js?v=1.2.0`, type **JavaScript module**. For YAML-managed resources use the snippet below.
-5. Edit a dashboard → Add card → Manual, and enter:
+4. Refresh your dashboard page. Cycle Tracker automatically registers its versioned JavaScript module in UI-managed resources and updates it on HA startup after an upgrade.
+5. Edit a dashboard → Add card → search for **Cycle Tracker**. You can also choose Manual and enter:
 
 ```yaml
 type: custom:cycle-tracker-card
 ```
 
-For YAML-managed dashboard resources:
+For YAML-managed dashboard resources (only if you already manage resources in YAML), add this to your existing resource list using the installed version:
 
 ```yaml
 lovelace:
   resources:
-    - url: /cycle_tracker/card.js?v=1.2.0
+    - url: /cycle_tracker/card.js?v=1.2.1
       type: module
 ```
 
-Restart/reload as appropriate; clear the browser cache or update the URL version query after an upgrade.
+YAML-managed resources are never modified automatically; update the version in the URL after upgrading. If automatic registration fails in UI-managed mode, go to Settings → Dashboards → menu (⋮) → Resources (enable advanced mode if needed) and add or update the URL above as a JavaScript module. After an upgrade, reload any already-open dashboard or app view; a stale card cannot save changes until refreshed.
 
 ### HACS / Marketplace
 
-[Open in your Home Assistant](https://my.home-assistant.io/redirect/hacs_repository/?owner=Mehitabe&repository=ha-cycle-tracker&category=integration) or add `https://github.com/Mehitabe/ha-cycle-tracker` as a custom repository, category **Integration**. Install the latest release, restart HA and follow steps 3–5 above. Inclusion in the default catalog is a separate review process.
+[Open in your Home Assistant](https://my.home-assistant.io/redirect/hacs_repository/?owner=Mehitabe&repository=ha-cycle-tracker&category=integration) or search for **Cycle Tracker** in the default HACS catalog. Install the latest release, restart HA and follow steps 3–5 above. If your catalog has not refreshed yet, you can still add the repository manually as an **Integration**.
 
 ## Using the card
 
@@ -93,7 +93,7 @@ title: Partner’s cycle
 
 The optional `title` sets the card heading. In the compact view, open the settings gear to copy your account ID. Sender names are shown when more than one forecast is shared.
 
-Each grant is explicit and applies only to the selected authenticated HA account. The recipient sees only the estimated next period date and number of days (or estimated delay), along with the owner’s HA display name where needed to distinguish forecasts. They cannot read the owner's calendar, journal, weight, symptoms, history, settings, or edit the owner's data. The feature does not create public entities or emit automation events. In Settings, **Revoke access** removes a grant on the server immediately; a viewing card removes it on refresh (up to approximately one minute while connected and not editing). A recipient could retain information previously seen. Importing JSON, erasing a profile, or removing all recorded periods revokes outgoing grants. Grants are stored outside the portable profile and are not exported. A save from an old cached frontend revokes grants for safety, so update the resource URL after upgrading. No HA accounts are listed globally by the integration.
+Each grant is explicit and applies only to the selected authenticated HA account. The recipient sees only the estimated next period date and number of days (or estimated delay), along with the owner’s HA display name where needed to distinguish forecasts. They cannot read the owner's calendar, journal, weight, symptoms, history, settings, or edit the owner's data. The feature does not create public entities or emit automation events. In Settings, **Revoke access** removes a grant on the server immediately; a viewing card removes it on refresh (up to approximately one minute while connected and not editing). A recipient could retain information previously seen. Importing JSON, erasing a profile, or removing all recorded periods revokes outgoing grants. Grants are stored outside the portable profile and are not exported. An incompatible cached frontend is prevented from saving, so existing grants and sensor consent are not changed. Reload the dashboard page after updating. No HA accounts are listed globally by the integration.
 
 ### Optional countdown sensor (1.2.0)
 
@@ -101,7 +101,7 @@ In the Cycle Tracker card, open **Settings**, enable **Create a countdown sensor
 
 It is a standard numeric sensor, separate from the event option and partner card. The value is days until the predicted period, 0 on the predicted day and negative for an estimated delay. With no prediction or a recorded period continuing beyond the prediction, the value is unknown. It refreshes when your profile is saved and at least once per minute while HA runs (including at the next local day). You can use a numeric-state trigger, state condition, or template; for example, a state trigger from any value to `2` for a reminder two days before the estimated period.
 
-**Privacy:** the sensor is off by default, including for existing profiles. Other HA users, automations, the recorder, logs, backups and external services connected to HA may be able to access it. Only the countdown value is published, not the journal or HA account name. An opaque profile suffix distinguishes multiple opted-in profiles. Disabling the option clears the live numeric value (the registered sensor may remain unavailable); it does not erase previously recorded data or restore exclusive access to copies already shared. Imports, profile erasure and legacy saves disable the sensor; you must opt in again. Partner sharing remains separate.
+**Privacy:** the sensor is off by default, including for existing profiles. Other HA users, automations, the recorder, logs, backups and external services connected to HA may be able to access it. Only the countdown value is published, not the journal or HA account name. An opaque profile suffix distinguishes multiple opted-in profiles. Disabling the option clears the live numeric value (the registered sensor may remain unavailable); it does not erase previously recorded data or restore exclusive access to copies already shared. Imports and profile erasure disable the sensor; you must opt in again. Incompatible cached card saves are rejected without changing your settings. Partner sharing remains separate.
 
 ### Automation events
 

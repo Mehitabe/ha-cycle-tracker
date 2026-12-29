@@ -12,6 +12,7 @@ Publiczne repozytorium: **Mehitabe/ha-cycle-tracker**.
 - Dziennik, eksport/import, wyczyszczenie profilu. Sprawdź równoczesną edycję z dwóch kart (konflikt).
 - Z opcją automatyzacji wyłączoną brak zdarzeń; włącz ją i sprawdź event o 00:01 w Narzędziach deweloperskich → Zdarzenia.
 - Opcjonalny czujnik: domyślnie brak sensora; po świadomej aktywacji pojawia się encja liczbowa. Wyłączenie usuwa bieżącą wartość, ponowne włączenie przywraca tę samą encję; po restarcie sensor nadal działa. Udostępnianie partnerowi i zdarzenia są niezależne.
+- Sprawdź automatyczne dodawanie zasobu karty, migrację starego adresu bez duplikatów, zachowanie zasobów innych kart i trybu YAML. Niekompatybilna karta powinna odrzucić zapis bez zmiany danych, czujnika i udostępniania. Po odświeżeniu pulpitu normalny zapis powinien działać.
 - Sprawdź, czy po restarcie lub awarii zapisu dane nadal są poprawne.
 - Używaj wyłącznie sztucznych danych.
 
