@@ -80,4 +80,8 @@ Eksport JSON zawiera prywatne informacje. Nigdy nie wrzucaj go do GitHub. Import
 
 ## Wsparcie i rozwój
 
+[![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=000000)](https://buymeacoffee.com/mehitabe)
+
+Jeśli podoba Ci się Cycle Tracker, możesz wesprzeć jego dalszy rozwój, stawiając mi wirtualną kawę. Dziękuję! ♡
+
 Pomysły na rozwój możesz zgłaszać w [Dyskusjach GitHub](https://github.com/Mehitabe/ha-cycle-tracker/discussions). Zgłaszaj problemy używając fikcyjnych dat i zanonimizowanych logów. Najpierw przetestuj na oddzielnym koncie HA i z przykładowymi danymi. Nie używaj jako jedynego miejsca przechowywania ważnych danych zdrowotnych.

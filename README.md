@@ -8,6 +8,10 @@ A local, private-by-default menstrual cycle calendar and journal. Built for the 
 
 [Polska instrukcja 🇵🇱](docs/README_PL.md) · [Publication checklist](docs/PUBLISH_PL.md) · [Security and privacy](SECURITY.md)
 
+[![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=000000)](https://buymeacoffee.com/mehitabe)
+
+If you enjoy Cycle Tracker, you can support its continued development with a coffee. Thank you! ♡
+
 ## Screenshots
 
 A preview of the actual dashboard card with fictional sample data in a dark Home Assistant theme. The English example uses US pounds (lb) and Fahrenheit (°F); the Polish example uses kilograms (kg) and Celsius (°C). Click a screenshot to enlarge it.
