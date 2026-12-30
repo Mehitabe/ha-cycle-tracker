@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.1 — easier dashboard setup and updates
+- Register the versioned dashboard resource automatically when Home Assistant manages resources in the UI.
+- Migrate older Cycle Tracker resource URLs in place and remove duplicates of the same local resource, without modifying other cards or YAML-managed resources.
+- Reject saves from incompatible cached cards without changing profile data, sharing grants, or countdown sensor settings; keep explicit import and erase revocation.
+- Simplify installation instructions now that Cycle Tracker is listed in the default HACS catalog.
+- Thanks to [Frenck](https://github.com/frenck) for the suggestion in [hacs/default#16996](https://github.com/hacs/default/pull/16996).
+
 ## 1.2.0 — optional countdown sensor
 - Add an independently opt-in standard HA sensor per profile, refreshed after saves and every minute.
 - Display the entity name/ID in settings, with explicit confirmation and EN/PL privacy warnings.

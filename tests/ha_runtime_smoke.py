@@ -15,6 +15,8 @@ from unittest.mock import patch
 
 from homeassistant.auth import auth_manager_from_config
 from homeassistant.components.http import HomeAssistantHTTP
+from homeassistant.components.lovelace.dashboard import LovelaceStorage
+from homeassistant.components.lovelace.resources import ResourceStorageCollection, ResourceYAMLCollection
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.config_entries import ConfigEntries
 from homeassistant.helpers import device_registry, entity_registry
@@ -23,6 +25,7 @@ from homeassistant.util import dt as dt_util
 
 from custom_components import cycle_tracker as integration
 from custom_components.cycle_tracker import sensor
+from custom_components.cycle_tracker.dashboard import _resource_url, async_register_dashboard_resource
 
 
 async def run():
@@ -64,7 +67,26 @@ async def run():
                 login_threshold=-1, is_ban_enabled=False,
                 use_x_frame_options=True,
             )
+            # Exercise the actual HA collection loading persisted resources before
+            # migration: on 2025.7, listing an unloaded collection is unsafe.
+            resources = ResourceStorageCollection(hass, LovelaceStorage(hass, None))
+            other = {"id": "other", "url": "/local/example.js", "type": "module"}
+            old = {"id": "tracker", "url": integration.CARD_URL + "?v=1.2.0", "type": "module"}
+            duplicate = {"id": "tracker-duplicate", "url": integration.CARD_URL, "type": "js"}
+            await resources.store.async_save({"items": [other, old, duplicate]})
+            assert not resources.loaded
+            hass.data["lovelace"] = SimpleNamespace(resources=resources)
             assert await integration.async_setup(hass, {})
+            current = {**old, "url": _resource_url()}
+            assert resources.loaded and resources.async_items() == [other, current], resources.async_items()
+            await async_register_dashboard_resource(hass)
+            assert resources.async_items() == [other, current]
+            yaml = ResourceYAMLCollection([other, old])
+            hass.data["lovelace"] = SimpleNamespace(resources=yaml)
+            await async_register_dashboard_resource(hass)
+            assert yaml.async_items() == [other, old]
+            hass.data["lovelace"] = SimpleNamespace(resources=resources)
+            print("Real HA Lovelace resource migration, duplicate cleanup, idempotency and YAML fallback passed.", flush=True)
             assert {"cycle_tracker/get", "cycle_tracker/save", "cycle_tracker/share"} <= set(hass.data["websocket_api"])
             assert any(r.resource.canonical == integration.CARD_URL for r in hass.http.app.router.routes())
 

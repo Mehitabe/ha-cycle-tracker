@@ -1,6 +1,6 @@
 # Cycle Tracker – instrukcja po polsku
 
-Cycle Tracker jest lokalnym kalendarzem cyklu w Home Assistant. Projekt opiekuje się nim [Mehitabe](https://github.com/Mehitabe). **Nowość w 1.2.0: opcjonalny czujnik odliczania do miesiączki dla automatyzacji i pulpitów HA.** Domyślnie jest wyłączony. Nadal możesz prywatnie udostępnić prognozę wybranemu partnerowi lub innej zaufanej osobie. Dziennik i historia pozostają prywatne. Minimalna obsługiwana wersja to Home Assistant 2025.7.0 (test środowiska uruchomieniowego na oficjalnym obrazie HA).
+Cycle Tracker jest lokalnym kalendarzem cyklu w Home Assistant. Projekt opiekuje się nim [Mehitabe](https://github.com/Mehitabe). **Nowość w 1.2.1: automatyczne dodawanie i aktualizacja zasobu karty pulpitu.** Opcjonalny czujnik odliczania do miesiączki nadal jest domyślnie wyłączony. Nadal możesz prywatnie udostępnić prognozę wybranemu partnerowi lub innej zaufanej osobie. Dziennik i historia pozostają prywatne. Minimalna obsługiwana wersja to Home Assistant 2025.7.0 (test środowiska uruchomieniowego na oficjalnym obrazie HA).
 
 ## Zrzuty ekranu
 
@@ -19,18 +19,29 @@ Podgląd rzeczywistej karty pulpitu na fikcyjnych danych, w ciemnym motywie Home
 1. Pobierz kod z najnowszego wydania i rozpakuj archiwum. Skopiuj cały folder `custom_components/cycle_tracker` do folderu konfiguracji HA, zwykle `/config/custom_components/cycle_tracker`.
 2. Uruchom ponownie Home Assistant.
 3. Wejdź w Ustawienia → Urządzenia i usługi → Dodaj integrację → wybierz **Cycle Tracker**.
-4. W profilu użytkownika włącz tryb zaawansowany, jeśli nie widzisz zasobów pulpitów. Ustawienia → Pulpity → menu ⋮ → Zasoby → Dodaj zasób. URL: `/cycle_tracker/card.js?v=1.2.0`, typ moduł JavaScript.
-5. Edytuj pulpit → Dodaj kartę → Ręcznie i wklej:
+4. Odśwież stronę pulpitu. Cycle Tracker automatycznie dodaje zasób karty w trybie zarządzanym przez interfejs HA i aktualizuje jego adres po aktualizacji i restarcie HA.
+5. Edytuj pulpit → Dodaj kartę → wyszukaj **Cycle Tracker**. Możesz również wybrać kartę ręczną i wkleić:
 
 ```yaml
 type: custom:cycle-tracker-card
 ```
 
-Możesz opcjonalnie nadać karcie tytuł przez `title: Mój cykl`. Jeżeli karta nie jest widoczna po aktualizacji, odśwież przeglądarkę lub zmień numer wersji w adresie zasobu.
+Możesz opcjonalnie nadać karcie tytuł przez `title: Mój cykl`. Po aktualizacji odśwież otwartą stronę pulpitu lub widok aplikacji. Zapis ze starej, niekompatybilnej karty zostanie zablokowany bez zmiany danych.
+
+Jeśli samodzielnie zarządzasz zasobami przez YAML, dodaj poniższy wpis do swojej listy zasobów i zmieniaj numer wersji po aktualizacji:
+
+```yaml
+lovelace:
+  resources:
+    - url: /cycle_tracker/card.js?v=1.2.1
+      type: module
+```
+
+Integracja nie modyfikuje plików YAML. Gdy automatyczna rejestracja zasobu w trybie UI nie powiedzie się, możesz dodać lub poprawić powyższy adres ręcznie: Ustawienia → Pulpity → menu ⋮ → Zasoby → typ moduł JavaScript (w razie potrzeby włącz tryb zaawansowany).
 
 ## Instalacja z HACS / Marketplace
 
-[Otwórz w swoim Home Assistant](https://my.home-assistant.io/redirect/hacs_repository/?owner=Mehitabe&repository=ha-cycle-tracker&category=integration) lub dodaj adres `https://github.com/Mehitabe/ha-cycle-tracker` jako niestandardowe repozytorium kategorii **Integration**. Zainstaluj najnowsze wydanie, uruchom HA ponownie i wykonaj kroki 3–5. W HA od wersji 2026.11 HACS jest zastąpiony wbudowanym Marketplace (Ustawienia). Zgłoszenie do głównego katalogu to osobny proces.
+[Otwórz w swoim Home Assistant](https://my.home-assistant.io/redirect/hacs_repository/?owner=Mehitabe&repository=ha-cycle-tracker&category=integration) lub wyszukaj **Cycle Tracker** w domyślnym katalogu HACS. Zainstaluj najnowsze wydanie, uruchom HA ponownie i wykonaj kroki 3–5. Jeśli katalog nie został jeszcze odświeżony, możesz dodać repozytorium ręcznie w kategorii **Integration**.
 
 ## Obsługa
 
@@ -62,7 +73,7 @@ title: Cykl partnerki
 
 Pole `title` jest opcjonalne i zmienia nagłówek karty. Identyfikator konta znajdziesz pod ikoną ustawień na uproszczonej karcie. Nazwy nadawców widać, gdy udostępniono więcej niż jedną prognozę.
 
-Wybrane konto zobaczy przewidywaną datę i odliczanie (lub szacowane opóźnienie), a w razie potrzeby nazwę użytkownika HA, która identyfikuje prognozę. Nie zobaczy dziennika, kalendarza, historii, wagi, objawów ani ustawień. W każdej chwili kliknij **Cofnij dostęp** w ustawieniach; dostęp na serwerze zostanie cofnięty od razu, a karta odbiorcy po kolejnym odświeżeniu (około minuty przy aktywnym połączeniu i poza edycją). Odbiorca może zachować wcześniej zobaczone informacje. Import, wyczyszczenie profilu i usunięcie wszystkich miesiączek cofają udostępnianie; uprawnienia nie są eksportowane. Zapis ze starej, zapisanej w pamięci wersji karty również cofa udostępnianie dla bezpieczeństwa. Uaktualnij adres zasobu po aktualizacji.
+Wybrane konto zobaczy przewidywaną datę i odliczanie (lub szacowane opóźnienie), a w razie potrzeby nazwę użytkownika HA, która identyfikuje prognozę. Nie zobaczy dziennika, kalendarza, historii, wagi, objawów ani ustawień. W każdej chwili kliknij **Cofnij dostęp** w ustawieniach; dostęp na serwerze zostanie cofnięty od razu, a karta odbiorcy po kolejnym odświeżeniu (około minuty przy aktywnym połączeniu i poza edycją). Odbiorca może zachować wcześniej zobaczone informacje. Import, wyczyszczenie profilu i usunięcie wszystkich miesiączek cofają udostępnianie; uprawnienia nie są eksportowane. Zapis z niekompatybilnej, zapisanej w pamięci wersji karty jest blokowany, bez zmiany dotychczasowych uprawnień. Odśwież stronę pulpitu po aktualizacji.
 
 ### Opcjonalna encja odliczania (1.2.0)
 
@@ -70,7 +81,7 @@ W karcie **Mój cykl → Ustawienia** zaznacz **Utwórz encję odliczania do mie
 
 Sensor przekazuje liczbę dni do przewidywanej miesiączki (0 w przewidywanym dniu, wartość ujemna przy szacowanym opóźnieniu). Przy braku prognozy lub trwającej zapisanej miesiączce po terminie prognozy wartość jest nieznana. Aktualizuje się po zapisie profilu i co minutę, także przy zmianie daty. W automatyzacji można użyć wyzwalacza stanu encji z wartością docelową `2`, aby przypomnieć o prognozowanej miesiączce dwa dni wcześniej.
 
-**Prywatność:** encja jest domyślnie wyłączona również dla dotychczasowych profili. Inni użytkownicy HA, automatyzacje, historia, logi i kopie zapasowe mogą mieć dostęp do tych danych. Publikowana jest tylko liczba dni, bez dziennika i nazwy konta. Każdy profil otrzymuje własny identyfikator. Wyłączenie usuwa bieżącą wartość (encja może pozostać niedostępna), ale nie usuwa zapisanej wcześniej historii ani kopii. Import, wyczyszczenie profilu i zapis ze starej karty wyłączają sensor. Udostępnianie partnerowi i zdarzenia są niezależne.
+**Prywatność:** encja jest domyślnie wyłączona również dla dotychczasowych profili. Inni użytkownicy HA, automatyzacje, historia, logi i kopie zapasowe mogą mieć dostęp do tych danych. Publikowana jest tylko liczba dni, bez dziennika i nazwy konta. Każdy profil otrzymuje własny identyfikator. Wyłączenie usuwa bieżącą wartość (encja może pozostać niedostępna), ale nie usuwa zapisanej wcześniej historii ani kopii. Import i wyczyszczenie profilu wyłączają sensor. Zapis z niekompatybilnej karty nie zmienia ustawień. Udostępnianie partnerowi i zdarzenia są niezależne.
 
 ### Automatyzacje
 

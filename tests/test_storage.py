@@ -89,7 +89,7 @@ class StorageTests(unittest.IsolatedAsyncioTestCase):
         a,b=Connection("a"),Connection("b")
         profile=integration.empty_profile()
         profile["periods"]=[{"start":"2026-12-10","end":"2026-12-14"}]
-        await integration.ws_save(self.hass,a,{"id":1,"revision":0,"profile":profile,"user_id":"b"})
+        await integration.ws_save(self.hass,a,{"id":1,"revision":0,"profile":profile,"user_id":"b","save_protocol":1,"reset_sharing":False})
         await integration.ws_get(self.hass,b,{"id":2,"user_id":"a"})
         self.assertEqual(len(a.result["profile"]["periods"]),1)
         self.assertEqual(b.result["profile"]["periods"],[])
@@ -162,7 +162,7 @@ class StorageTests(unittest.IsolatedAsyncioTestCase):
         p["periods"]=[{"start":"2026-12-10","end":"2026-12-14"}]
         p["logs"]["2026-12-20"]={"weight_kg":64.12,"temperature":37.1,"note":"Private diary"}
         p["shared_with"]=["c"]  # import/profile data must never inject grants.
-        await integration.ws_save(self.hass,a,{"id":1,"revision":0,"profile":p})
+        await integration.ws_save(self.hass,a,{"id":1,"revision":0,"profile":p,"save_protocol":1,"reset_sharing":False})
         await integration.ws_get(self.hass,b,{"id":2,"user_id":"a"})
         self.assertEqual(b.result["shared_forecasts"],[])
         self.assertEqual(b.result["profile"]["periods"],[])
@@ -182,7 +182,7 @@ class StorageTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(b.error,"share_no_period")
         # Save another period setting; preserve the grant outside the profile.
         p["settings"]["cycle_length"]=30
-        await integration.ws_save(self.hass,a,{"id":7,"revision":1,"profile":p,"reset_sharing":False})
+        await integration.ws_save(self.hass,a,{"id":7,"revision":1,"profile":p,"save_protocol":1,"reset_sharing":False})
         await integration.ws_get(self.hass,b,{"id":8})
         self.assertEqual(b.result["shared_forecasts"][0]["days_until_period"],18)
         new=integration.ProfileStore(self.hass);await new.load()
@@ -213,7 +213,7 @@ class StorageTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(a.error,"invalid_recipient")
         await self.runtime.share("a","b",True)
         # Import or erase removes grants, regardless of the incoming data.
-        await integration.ws_save(self.hass,a,{"id":2,"revision":1,"profile":p,"reset_sharing":True})
+        await integration.ws_save(self.hass,a,{"id":2,"revision":1,"profile":p,"save_protocol":1,"reset_sharing":True})
         self.assertEqual((await self.runtime.view("b"))["shared_forecasts"],[])
         await self.runtime.share("a","b",True)
         await self.runtime.replace("a",2,integration.empty_profile())
@@ -222,6 +222,60 @@ class StorageTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await self.runtime.view("b"))["shared_forecasts"],[])
         await self.runtime.share("a","b",True)
         await integration.ws_save(self.hass,a,{"id":3,"revision":4,"profile":p})
+        self.assertEqual(a.error,"outdated_client")
+        self.assertEqual(len((await self.runtime.view("b"))["shared_forecasts"]),1)
+
+    async def test_stale_frontend_saves_never_change_consent_data_or_revision(self):
+        a,b=Connection("a"),Connection("b")
+        additions=[]
+        self.runtime.sensor_manager=CountdownSensors(self.runtime,additions.extend)
+        p=integration.empty_profile()
+        p["periods"]=[{"start":"2026-12-10","end":"2026-12-14"}]
+        p["settings"].update(automations=True,countdown_sensor=True)
+        await self.runtime.replace("a",0,p)
+        await self.runtime.share("a","b",True)
+        before=deepcopy(self.runtime.records)
+        stored=deepcopy(FakeStore.data)
+        edited=deepcopy(p)
+        edited["settings"]["cycle_length"]=30
+        edited["settings"]["countdown_sensor"]=False
+        # Both truly old clients (no intent) and 1.2.0 (explicit intent but
+        # no save protocol) must fail without modifying anything.
+        for flags in ({},{"reset_sharing":False},{"reset_sharing":True},
+                      {"save_protocol":0,"reset_sharing":False},{"save_protocol":1}):
+            a.error=None
+            await integration.ws_save(self.hass,a,{"id":1,"revision":1,"profile":edited,**flags})
+            self.assertEqual(a.error,"outdated_client")
+            self.assertEqual(self.runtime.records,before)
+            self.assertEqual(FakeStore.data,stored)
+            self.assertEqual(additions[0]._attr_native_value,16)
+        # An incomplete current client may not silently turn off consent.
+        incomplete=deepcopy(p)
+        del incomplete["settings"]["countdown_sensor"]
+        a.error=None
+        await integration.ws_save(self.hass,a,{"id":2,"revision":1,"profile":incomplete,
+                                                "save_protocol":1,"reset_sharing":False})
+        self.assertEqual(a.error,"invalid_settings")
+        self.assertEqual(self.runtime.records,before)
+        self.assertEqual(FakeStore.data,stored)
+        # A normal save by the new frontend keeps sharing and sensor settings.
+        p["settings"]["cycle_length"]=30
+        a.error=None
+        await integration.ws_save(self.hass,a,{"id":3,"revision":1,"profile":p,
+                                                "save_protocol":1,"reset_sharing":False})
+        self.assertIsNone(a.error)
+        self.assertTrue(a.result["profile"]["settings"]["countdown_sensor"])
+        self.assertTrue(a.result["profile"]["settings"]["automations"])
+        self.assertEqual(additions[0]._attr_native_value,18)
+        await integration.ws_get(self.hass,b,{"id":4})
+        self.assertEqual(b.result["shared_forecasts"][0]["days_until_period"],18)
+        # Explicit import still revokes all sharing, even with imported opt-ins.
+        await integration.ws_save(self.hass,a,{"id":5,"revision":2,"profile":p,
+                                                "save_protocol":1,"reset_sharing":True})
+        self.assertFalse(a.result["profile"]["settings"]["countdown_sensor"])
+        self.assertFalse(a.result["profile"]["settings"]["automations"])
+        self.assertEqual(a.result["share_recipients"],[])
+        self.assertIsNone(additions[0]._attr_native_value)
         self.assertEqual((await self.runtime.view("b"))["shared_forecasts"],[])
 
     async def test_countdown_sensor_opt_in_refresh_revoke_and_restore(self):

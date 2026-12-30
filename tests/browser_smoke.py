@@ -34,7 +34,7 @@ with sync_playwright() as pw:
          fertile_start:has&&r.profile.settings.show_fertility?'2026-12-19':null,fertile_end:has&&r.profile.settings.show_fertility?'2026-12-25':null,status:has?'tracking':'no_data'}});
       }
       window.setUser=u=>{el.hass={language:'pl',user:{id:u},callWS:async msg=>{
-        if(msg.type==='cycle_tracker/save'){if(msg.revision!==records[u].revision)throw {code:'conflict'};records[u]={revision:records[u].revision+1,profile:structuredClone(msg.profile)};}
+        if(msg.type==='cycle_tracker/save'){if(msg.save_protocol!==1||typeof msg.reset_sharing!=='boolean')throw {code:'outdated_client'};if(msg.revision!==records[u].revision)throw {code:'conflict'};records[u]={revision:records[u].revision+1,profile:structuredClone(msg.profile)};}
         if(msg.type==='cycle_tracker/share'){
           if(msg.enabled)grants[u].push(msg.recipient_id);else grants[u]=grants[u].filter(id=>id!==msg.recipient_id);
         }

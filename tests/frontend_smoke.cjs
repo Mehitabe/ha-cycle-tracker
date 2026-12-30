@@ -26,6 +26,7 @@ const summary=p=>({today:'2026-12-22',cycle_day:p.periods.length?13:null,cycle_l
 const hass=(id,language='pl')=>({user:{id},language,callWS:async msg=>{
   assert.equal(msg.user_id,undefined);
   if(msg.type==='cycle_tracker/save'){
+    assert.equal(msg.save_protocol,1);assert.equal(typeof msg.reset_sharing,'boolean');
     assert.equal(msg.revision,records[id].revision);records[id]={profile:structuredClone(msg.profile),revision:msg.revision+1};
   }
   if(msg.type==='cycle_tracker/share'){

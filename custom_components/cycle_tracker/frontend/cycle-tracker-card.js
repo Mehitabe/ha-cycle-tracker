@@ -1,5 +1,6 @@
 /* Cycle Tracker — original, dependency-free Lovelace card (MIT). */
 (() => {
+  const SAVE_PROTOCOL = 1; // Keep in sync with the server save contract.
   const EN = {
     title:'Cycle Tracker', subtitle:'Your cycle, your space', calendar:'Calendar', history:'History', settings:'Settings',
     day:'Cycle day', until:'Next period', cycle:'Typical cycle', duration:'Typical period', days:'days', one_day:'day', delay:'Estimated delay', estimated_date:'Estimated date',
@@ -31,7 +32,7 @@
     import_confirm:'Replace all your periods, journal entries and settings? Automation, sensor and account sharing will be turned off.',
     erase:'Erase profile', erase_confirm:'Permanently erase this account’s cycle data and settings and revoke sharing? Existing backups may retain them.',
     loading:'Loading your private profile…', retry:'Reload', error:'Cycle Tracker could not load. Check that the integration is configured.',
-    save_error:'Unable to save. Check the fields and try again.', conflict:'Your profile changed elsewhere. Reload before saving again.',
+    save_error:'Unable to save. Check the fields and try again.', conflict:'Your profile changed elsewhere. Reload before saving again.', outdated_client:'This card is out of date. Your changes were not saved. Reload the dashboard page and try again.',
     overlapping_periods:'Periods cannot overlap. End an ongoing period before logging another.', invalid_period:'Check start and end dates (not in the future).',
     invalid_date:'Enter a valid date.', invalid_settings:'Check the numeric settings.', invalid_log:'Check the journal fields.',
     copied:'Saved', import_error:'Invalid Cycle Tracker export file.', periods:'Recorded periods', journal_days:'Journal days', no_end:'Ongoing',
@@ -72,7 +73,7 @@
     import_confirm:'Zastąpić wszystkie miesiączki, wpisy i ustawienia? Udostępnianie automatyzacjom, encja odliczania i udostępnianie innym kontom zostaną wyłączone.',
     erase:'Wyczyść profil', erase_confirm:'Trwale usunąć dane i ustawienia tego konta oraz cofnąć udostępnianie? Istniejące kopie zapasowe mogą je zachować.',
     loading:'Wczytuję prywatny profil…', retry:'Wczytaj ponownie', error:'Nie udało się wczytać profilu. Sprawdź, czy integracja jest skonfigurowana.',
-    save_error:'Nie udało się zapisać. Sprawdź pola i spróbuj ponownie.', conflict:'Dane zmieniły się w innym miejscu. Wczytaj ponownie przed zapisaniem.',
+    save_error:'Nie udało się zapisać. Sprawdź pola i spróbuj ponownie.', conflict:'Dane zmieniły się w innym miejscu. Wczytaj ponownie przed zapisaniem.', outdated_client:'Ta wersja karty jest nieaktualna. Zmiany nie zostały zapisane. Odśwież stronę pulpitu i spróbuj ponownie.',
     overlapping_periods:'Miesiączki nie mogą się nakładać. Zakończ trwającą przed zapisaniem kolejnej.', invalid_period:'Sprawdź daty początku i końca (nie mogą być w przyszłości).',
     invalid_date:'Wpisz prawidłową datę.', invalid_settings:'Sprawdź ustawienia liczbowe.', invalid_log:'Sprawdź pola dziennika.',
     copied:'Zapisano', import_error:'Nieprawidłowy plik eksportu Cycle Tracker.', periods:'Zapisane miesiączki', journal_days:'Dni z wpisami', no_end:'W trakcie',
@@ -189,7 +190,7 @@ form{margin-top:12px}label.field{display:flex;flex-direction:column;gap:5px;font
       // Disable submit without replacing live form fields.
       this.shadowRoot.querySelectorAll('button[type=submit]').forEach(b=>b.disabled=true);
       try{
-        const result=await this._hass.callWS({type:'cycle_tracker/save',revision:this.state.revision,profile,reset_sharing:resetSharing});
+        const result=await this._hass.callWS({type:'cycle_tracker/save',revision:this.state.revision,profile,reset_sharing:resetSharing,save_protocol:SAVE_PROTOCOL});
         if(generation!==this.generation)return false;
         this.state=result;if(closeEditor)this.editor=null;this.message='copied';this.render();return true;
       }catch(e){
